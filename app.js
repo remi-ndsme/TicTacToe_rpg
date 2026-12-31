@@ -23,7 +23,6 @@ let buffX, buffO, selesai, giliran, terkunci, hostTransitioning, polaHighlight, 
 
 // Online state (PeerJS)
 const PEER_PREFIX = "tttrpg-";
-const TURN_STORAGE_KEY = "tttrpg_turn_custom";
 const DEFAULT_STUN_SERVERS = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
@@ -318,38 +317,6 @@ function resetLobbyUI() {
   document.getElementById("lobbyStatus").style.color = "#d4d4d8";
 }
 
-function getCustomTurnServer() {
-  try {
-    const raw = safeStorageGet(TURN_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.urls === "string" && parsed.urls.trim()) {
-      const entry = { urls: parsed.urls.trim() };
-      if (parsed.username) entry.username = String(parsed.username);
-      if (parsed.credential) entry.credential = String(parsed.credential);
-      return entry;
-    }
-  } catch (e) {}
-  return null;
-}
-
-function updateTurnStatusUI(modeText, isActive) {
-  const pill = document.getElementById("turnStatusPill");
-  if (!pill) return;
-  pill.textContent = modeText;
-  pill.classList.toggle("aktif", Boolean(isActive));
-}
-
-function syncTurnFormInputs() {
-  const custom = getCustomTurnServer();
-  const urlEl = document.getElementById("inputTurnUrl");
-  const userEl = document.getElementById("inputTurnUser");
-  const passEl = document.getElementById("inputTurnPass");
-  if (urlEl) urlEl.value = custom ? custom.urls : "";
-  if (userEl) userEl.value = custom && custom.username ? custom.username : "";
-  if (passEl) passEl.value = custom && custom.credential ? custom.credential : "";
-}
-
 function mergeUniqueIceServers(...groups) {
   const merged = [];
   const seen = new Set();
@@ -370,41 +337,7 @@ function mergeUniqueIceServers(...groups) {
   return merged;
 }
 
-function simpanTurnCustom() {
-  const urls = (document.getElementById("inputTurnUrl")?.value || "").trim();
-  const username = (document.getElementById("inputTurnUser")?.value || "").trim();
-  const credential = (document.getElementById("inputTurnPass")?.value || "").trim();
-  if (!urls) {
-    return setLobbyStatus("Masukkan URL server TURN terlebih dahulu.", "#e4e4e7");
-  }
-  safeStorageSet(TURN_STORAGE_KEY, JSON.stringify({ urls, username, credential }));
-  loadPeerConfig(true);
-  setLobbyStatus("Pengaturan TURN lokal disimpan.", "#86efac");
-}
-
-function resetTurnCustom() {
-  try { window.localStorage.removeItem(TURN_STORAGE_KEY); } catch (e) {}
-  syncTurnFormInputs();
-  updateTurnStatusUI("STUN", false);
-  loadPeerConfig(true);
-  setLobbyStatus("Pengaturan TURN lokal dihapus.", "#d4d4d8");
-}
-
 async function loadPeerConfig(force = false) {
-  const custom = getCustomTurnServer();
-  if (custom) {
-    peerConfigPromise = null;
-    activePeerConfig = {
-      config: {
-        iceTransportPolicy: "all",
-        iceCandidatePoolSize: 4,
-        iceServers: mergeUniqueIceServers(DEFAULT_STUN_SERVERS, TURN_SERVERS, [custom])
-      }
-    };
-    updateTurnStatusUI("TURN Lokal", true);
-    return activePeerConfig;
-  }
-
   if (!force && peerConfigPromise) return peerConfigPromise;
 
   const task = (async () => {
@@ -424,7 +357,6 @@ async function loadPeerConfig(force = false) {
                 iceServers: mergeUniqueIceServers(data.iceServers, TURN_SERVERS)
               }
             };
-            updateTurnStatusUI(data.turnEnabled ? "TURN Server" : "STUN", Boolean(data.turnEnabled));
             return activePeerConfig;
           }
         }
@@ -438,7 +370,6 @@ async function loadPeerConfig(force = false) {
         iceServers: mergeUniqueIceServers(DEFAULT_STUN_SERVERS, TURN_SERVERS)
       }
     };
-    updateTurnStatusUI(TURN_SERVERS.length > 0 ? "TURN Config" : "STUN", TURN_SERVERS.length > 0);
     return activePeerConfig;
   })();
 
@@ -454,7 +385,6 @@ function bukaLobbyOnline() {
   mode = "MENU";
   tutupKoneksiOnline();
   resetLobbyUI();
-  syncTurnFormInputs();
   loadPeerConfig();
   document.getElementById("menuMode").classList.add("hidden");
   document.getElementById("onlineLobby").classList.remove("hidden");
@@ -480,7 +410,7 @@ function formatPeerError(err) {
   if (type === "network" || type === "socket-error" || type === "socket-closed") {
     return "Koneksi ke server online terputus. Cek jaringan internet.";
   }
-  if (type === "webrtc") return "Koneksi WebRTC diblokir jaringan. Coba aktifkan TURN atau ganti jaringan.";
+  if (type === "webrtc") return "Koneksi WebRTC diblokir jaringan. Coba ganti jaringan atau muat ulang halaman.";
   if (type === "server-error") return "Server online sedang gangguan. Coba beberapa saat lagi.";
   return type || (err && err.message) || "Kesalahan tidak diketahui";
 }

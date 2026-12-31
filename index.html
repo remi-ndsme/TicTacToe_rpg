@@ -98,23 +98,6 @@
 
     <div class="lobby-status" id="lobbyStatus"></div>
 
-    <details class="turn-settings" id="turnSettingsBox">
-      <summary>
-        <span>Pengaturan TURN (Opsional • NAT Ketat)</span>
-        <span class="turn-pill" id="turnStatusPill">STUN</span>
-      </summary>
-      <div class="turn-body">
-        <p class="turn-hint">Kosongkan untuk memakai <code>/api/turn</code> di Vercel atau STUN bawaan. Isi jika butuh server TURN kustom.</p>
-        <input type="text" id="inputTurnUrl" class="turn-input" placeholder="turn:a.relay.metered.ca:80">
-        <input type="text" id="inputTurnUser" class="turn-input" placeholder="Username TURN">
-        <input type="password" id="inputTurnPass" class="turn-input" placeholder="Credential / Password TURN">
-        <div class="turn-actions">
-          <button type="button" class="btn-green" onclick="simpanTurnCustom()">Simpan TURN</button>
-          <button type="button" onclick="resetTurnCustom()">Reset</button>
-        </div>
-      </div>
-    </details>
-
     <button class="btn-ico" style="width:100%" onclick="kembaliMenu()">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
       Kembali ke Menu

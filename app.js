@@ -55,6 +55,10 @@ let avatarO = "paladin";
 let scoreX = 0;
 let scoreO = 0;
 let timerJoinTimeout = null;
+let timerRoomRetry = null;
+let pendingGuestHello = null;
+let pendingInitialState = null;
+let peerConfigPromise = null;
 let audioCtx = null;
 let isMuted = false;
 let unreadChatCount = 0;
@@ -190,9 +194,10 @@ function mulaiMode(pilihan) {
     document.getElementById("labelMode").textContent = "ONLINE PVP - 1V1";
     if (myRole === "X") {
       usernameX = getMyDisplayName("Player X");
-      usernameO = "Player O";
+      usernameO = pendingGuestHello ? pendingGuestHello.name : "Player O";
       avatarX = myAvatar;
-      avatarO = "paladin";
+      avatarO = pendingGuestHello ? pendingGuestHello.avatar : "paladin";
+      pendingGuestHello = null;
     } else {
       usernameX = "Player X";
       usernameO = getMyDisplayName("Player O");
@@ -205,6 +210,10 @@ function mulaiMode(pilihan) {
     document.getElementById("avatarO").innerHTML = getAvatarSvg(avatarO, "#ef4444");
     if (myRole === "X") {
       reset();
+    } else if (pendingInitialState) {
+      const stateToApply = pendingInitialState;
+      pendingInitialState = null;
+      terapkanStateOnline(stateToApply);
     }
     return;
   }
@@ -262,13 +271,20 @@ function isValidBoardIndex(idx) {
 
 function tutupKoneksiOnline() {
   clearTimeout(timerJoinTimeout);
-  if (conn) {
-    try { conn.close(); } catch (e) {}
-    conn = null;
+  timerJoinTimeout = null;
+  clearTimeout(timerRoomRetry);
+  timerRoomRetry = null;
+  pendingGuestHello = null;
+  pendingInitialState = null;
+  const oldConn = conn;
+  conn = null;
+  if (oldConn) {
+    try { oldConn.close(); } catch (e) {}
   }
-  if (peer) {
-    try { peer.destroy(); } catch (e) {}
-    peer = null;
+  const oldPeer = peer;
+  peer = null;
+  if (oldPeer) {
+    try { oldPeer.destroy(); } catch (e) {}
   }
   myRole = null;
   roomCode = "";
@@ -283,6 +299,7 @@ function kembaliMenu() {
   document.getElementById("chatToggleBtn").classList.remove("online-aktif");
   document.getElementById("gameArea").classList.remove("online-layout");
   document.body.classList.remove("online-sidebar-open");
+  mode = "MENU";
   tutupKoneksiOnline();
   document.getElementById("popup").classList.remove("tampil");
   document.getElementById("gameArea").classList.add("hidden");
@@ -333,6 +350,26 @@ function syncTurnFormInputs() {
   if (passEl) passEl.value = custom && custom.credential ? custom.credential : "";
 }
 
+function mergeUniqueIceServers(...groups) {
+  const merged = [];
+  const seen = new Set();
+  groups.forEach(list => {
+    if (!Array.isArray(list)) return;
+    list.forEach(server => {
+      if (!server || !server.urls) return;
+      const sig = JSON.stringify({
+        urls: server.urls,
+        username: server.username || "",
+        credential: server.credential || ""
+      });
+      if (seen.has(sig)) return;
+      seen.add(sig);
+      merged.push(server);
+    });
+  });
+  return merged;
+}
+
 function simpanTurnCustom() {
   const urls = (document.getElementById("inputTurnUrl")?.value || "").trim();
   const username = (document.getElementById("inputTurnUser")?.value || "").trim();
@@ -341,7 +378,7 @@ function simpanTurnCustom() {
     return setLobbyStatus("Masukkan URL server TURN terlebih dahulu.", "#e4e4e7");
   }
   safeStorageSet(TURN_STORAGE_KEY, JSON.stringify({ urls, username, credential }));
-  updateTurnStatusUI("TURN Lokal", true);
+  loadPeerConfig(true);
   setLobbyStatus("Pengaturan TURN lokal disimpan.", "#86efac");
 }
 
@@ -349,59 +386,72 @@ function resetTurnCustom() {
   try { window.localStorage.removeItem(TURN_STORAGE_KEY); } catch (e) {}
   syncTurnFormInputs();
   updateTurnStatusUI("STUN", false);
-  loadPeerConfig();
+  loadPeerConfig(true);
   setLobbyStatus("Pengaturan TURN lokal dihapus.", "#d4d4d8");
 }
 
-async function loadPeerConfig() {
+async function loadPeerConfig(force = false) {
   const custom = getCustomTurnServer();
   if (custom) {
+    peerConfigPromise = null;
     activePeerConfig = {
       config: {
         iceTransportPolicy: "all",
         iceCandidatePoolSize: 4,
-        iceServers: [...DEFAULT_STUN_SERVERS, ...TURN_SERVERS, custom]
+        iceServers: mergeUniqueIceServers(DEFAULT_STUN_SERVERS, TURN_SERVERS, [custom])
       }
     };
     updateTurnStatusUI("TURN Lokal", true);
     return activePeerConfig;
   }
 
-  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2500);
-      const res = await fetch("/api/turn", { signal: controller.signal, cache: "no-store" });
-      clearTimeout(timer);
-      if (res.ok) {
-        const data = await res.json();
-        if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
-          activePeerConfig = {
-            config: {
-              iceTransportPolicy: "all",
-              iceCandidatePoolSize: 4,
-              iceServers: [...data.iceServers, ...TURN_SERVERS]
-            }
-          };
-          updateTurnStatusUI(data.turnEnabled ? "TURN Server" : "STUN", Boolean(data.turnEnabled));
-          return activePeerConfig;
-        }
-      }
-    } catch (e) {}
-  }
+  if (!force && peerConfigPromise) return peerConfigPromise;
 
-  activePeerConfig = {
-    config: {
-      iceTransportPolicy: "all",
-      iceCandidatePoolSize: 4,
-      iceServers: [...DEFAULT_STUN_SERVERS, ...TURN_SERVERS]
+  const task = (async () => {
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        const res = await fetch("/api/turn", { signal: controller.signal, cache: "no-store" });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+            activePeerConfig = {
+              config: {
+                iceTransportPolicy: "all",
+                iceCandidatePoolSize: 4,
+                iceServers: mergeUniqueIceServers(data.iceServers, TURN_SERVERS)
+              }
+            };
+            updateTurnStatusUI(data.turnEnabled ? "TURN Server" : "STUN", Boolean(data.turnEnabled));
+            return activePeerConfig;
+          }
+        }
+      } catch (e) {}
     }
-  };
-  updateTurnStatusUI(TURN_SERVERS.length > 0 ? "TURN Config" : "STUN", TURN_SERVERS.length > 0);
-  return activePeerConfig;
+
+    activePeerConfig = {
+      config: {
+        iceTransportPolicy: "all",
+        iceCandidatePoolSize: 4,
+        iceServers: mergeUniqueIceServers(DEFAULT_STUN_SERVERS, TURN_SERVERS)
+      }
+    };
+    updateTurnStatusUI(TURN_SERVERS.length > 0 ? "TURN Config" : "STUN", TURN_SERVERS.length > 0);
+    return activePeerConfig;
+  })();
+
+  peerConfigPromise = task;
+  try {
+    return await task;
+  } finally {
+    if (peerConfigPromise === task) peerConfigPromise = null;
+  }
 }
 
 function bukaLobbyOnline() {
+  mode = "MENU";
   tutupKoneksiOnline();
   resetLobbyUI();
   syncTurnFormInputs();
@@ -423,7 +473,21 @@ function generateRoomCode() {
   return out;
 }
 
+function formatPeerError(err) {
+  const type = err && err.type ? err.type : "";
+  if (type === "peer-unavailable") return "Room tidak ditemukan. Pastikan kode benar & host masih membuka room.";
+  if (type === "unavailable-id") return "Kode room sedang dipakai. Coba lagi.";
+  if (type === "network" || type === "socket-error" || type === "socket-closed") {
+    return "Koneksi ke server online terputus. Cek jaringan internet.";
+  }
+  if (type === "webrtc") return "Koneksi WebRTC diblokir jaringan. Coba aktifkan TURN atau ganti jaringan.";
+  if (type === "server-error") return "Server online sedang gangguan. Coba beberapa saat lagi.";
+  return type || (err && err.message) || "Kesalahan tidak diketahui";
+}
+
 function initHostPeer() {
+  clearTimeout(timerRoomRetry);
+  timerRoomRetry = null;
   roomCode = generateRoomCode();
   myRole = "X";
   if (peer) {
@@ -431,40 +495,70 @@ function initHostPeer() {
     peer = null;
   }
 
-  peer = new Peer(PEER_PREFIX + roomCode, activePeerConfig);
-  peer.on("open", () => {
+  const hostPeer = new Peer(PEER_PREFIX + roomCode, activePeerConfig);
+  peer = hostPeer;
+  hostPeer.on("open", () => {
+    if (peer !== hostPeer) return;
     roomRetryCount = 0;
     document.getElementById("displayRoomCode").textContent = roomCode;
     document.getElementById("roomCreatedArea").classList.remove("hidden");
     setLobbyStatus("Menunggu lawan bergabung...", "#d4d4d8");
     if (conn && conn.open) setConnectionStatus("connected");
   });
-  peer.on("connection", (incoming) => {
-    if (conn) { incoming.close(); return; }
-    conn = incoming;
-    setConnectionStatus("connecting");
-    pasangListenerKoneksi();
-    conn.on("open", () => {
-      setConnectionStatus("connected");
-      mulaiMode("ONLINE");
-    });
-  });
-  peer.on("disconnected", () => {
-    if (mode === "ONLINE" && peer && !peer.destroyed) {
-      setConnectionStatus("reconnecting");
-      tambahChatLog(null, "Koneksi signaling terputus, mencoba menyambung ulang...", "sys");
-      try { peer.reconnect(); } catch (e) {}
-    }
-  });
-  peer.on("error", (err) => {
-    if (err && err.type === "unavailable-id" && roomRetryCount < 5 && !conn) {
-      roomRetryCount += 1;
-      setLobbyStatus("Kode bentrok, membuat kode baru...", "#a1a1aa");
-      setTimeout(initHostPeer, 250);
+  hostPeer.on("connection", (incoming) => {
+    if (peer !== hostPeer) return;
+    if (conn && conn.open) {
+      incoming.close();
       return;
     }
+    if (conn && conn !== incoming) {
+      try { conn.close(); } catch (e) {}
+    }
+    conn = incoming;
+    pendingGuestHello = null;
+    setConnectionStatus("connecting");
+    pasangListenerKoneksi();
+    const handleOpen = () => {
+      if (conn !== incoming || incoming._handledOpen) return;
+      incoming._handledOpen = true;
+      pasangIceListener(incoming);
+      setConnectionStatus("connected");
+      mulaiMode("ONLINE");
+    };
+    if (incoming.open) {
+      handleOpen();
+    } else {
+      incoming.on("open", handleOpen);
+    }
+  });
+  hostPeer.on("disconnected", () => {
+    if (peer !== hostPeer || hostPeer.destroyed || !myRole) return;
+    if (!(conn && conn.open)) {
+      if (mode === "ONLINE") {
+        setConnectionStatus("reconnecting");
+        tambahChatLog(null, "Koneksi signaling terputus, mencoba menyambung ulang...", "sys");
+      } else {
+        setLobbyStatus("Koneksi signaling terputus, menyambung ulang...", "#a1a1aa");
+      }
+    }
+    try { hostPeer.reconnect(); } catch (e) {}
+  });
+  hostPeer.on("error", (err) => {
+    if (peer !== hostPeer) return;
+    if (err && err.type === "unavailable-id" && roomRetryCount < 5 && !(conn && conn.open)) {
+      roomRetryCount += 1;
+      setLobbyStatus("Kode bentrok, membuat kode baru...", "#a1a1aa");
+      timerRoomRetry = setTimeout(() => {
+        if (peer === hostPeer && !hostPeer.destroyed) initHostPeer();
+      }, 250);
+      return;
+    }
+    if (conn && conn.open && (err?.type === "network" || err?.type === "socket-error" || err?.type === "socket-closed")) {
+      return;
+    }
+    tutupKoneksiOnline();
     setConnectionStatus("disconnected");
-    setLobbyStatus("Gagal membuat room: " + (err.type || err.message), "#e4e4e7");
+    setLobbyStatus("Gagal membuat room: " + formatPeerError(err), "#e4e4e7");
     document.getElementById("btnBuatRoom").disabled = false;
     document.getElementById("boxGabungRoom").classList.remove("hidden");
   });
@@ -498,37 +592,60 @@ async function gabungRoom() {
   setLobbyStatus(`Menghubungkan ke room ${roomCode}...`, "#a1a1aa");
   await loadPeerConfig();
 
-  peer = new Peer(activePeerConfig);
+  const guestPeer = new Peer(activePeerConfig);
+  peer = guestPeer;
   setConnectionStatus("connecting");
   timerJoinTimeout = setTimeout(() => {
+    if (peer !== guestPeer || (conn && conn.open)) return;
     tutupKoneksiOnline();
     setConnectionStatus("disconnected");
     setLobbyStatus("Room tidak ditemukan atau jaringan memblokir WebRTC.", "#e4e4e7");
     document.getElementById("btnGabungRoom").disabled = false;
     document.getElementById("boxBuatRoom").classList.remove("hidden");
-  }, 12000);
+  }, 20000);
 
-  peer.on("open", () => {
-    conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+  guestPeer.on("open", () => {
+    if (peer !== guestPeer || guestPeer.destroyed) return;
+    const outgoing = guestPeer.connect(PEER_PREFIX + roomCode, { reliable: true });
+    conn = outgoing;
     pasangListenerKoneksi();
-    conn.on("open", () => {
+    const handleOpen = () => {
+      if (conn !== outgoing || outgoing._handledOpen) return;
+      outgoing._handledOpen = true;
       clearTimeout(timerJoinTimeout);
+      timerJoinTimeout = null;
+      pasangIceListener(outgoing);
       setConnectionStatus("connected");
       mulaiMode("ONLINE");
       kirimPesan({ type: "hello", name: getMyDisplayName("Player O"), avatar: myAvatar });
-    });
-  });
-  peer.on("disconnected", () => {
-    if (mode === "ONLINE" && peer && !peer.destroyed) {
-      setConnectionStatus("reconnecting");
-      tambahChatLog(null, "Koneksi signaling terputus, mencoba menyambung ulang...", "sys");
-      try { peer.reconnect(); } catch (e) {}
+    };
+    if (outgoing.open) {
+      handleOpen();
+    } else {
+      outgoing.on("open", handleOpen);
     }
   });
-  peer.on("error", (err) => {
-    clearTimeout(timerJoinTimeout);
+  guestPeer.on("disconnected", () => {
+    if (peer !== guestPeer || guestPeer.destroyed || !myRole) return;
+    if (!(conn && conn.open)) {
+      if (mode === "ONLINE") {
+        setConnectionStatus("reconnecting");
+        tambahChatLog(null, "Koneksi signaling terputus, mencoba menyambung ulang...", "sys");
+      } else {
+        setLobbyStatus("Koneksi signaling terputus, menyambung ulang...", "#a1a1aa");
+      }
+    }
+    try { guestPeer.reconnect(); } catch (e) {}
+  });
+  guestPeer.on("error", (err) => {
+    if (peer !== guestPeer) return;
+    if (conn && conn.open && (err?.type === "network" || err?.type === "socket-error" || err?.type === "socket-closed")) {
+      return;
+    }
+    const pesan = formatPeerError(err);
+    tutupKoneksiOnline();
     setConnectionStatus("disconnected");
-    setLobbyStatus("Tidak bisa terhubung ke room: " + (err.type || err.message), "#e4e4e7");
+    setLobbyStatus("Tidak bisa terhubung ke room: " + pesan, "#e4e4e7");
     document.getElementById("btnGabungRoom").disabled = false;
     document.getElementById("boxBuatRoom").classList.remove("hidden");
   });
@@ -593,13 +710,14 @@ function salinLinkRoom() {
 }
 
 function pasangIceListener(activeConn) {
-  if (!activeConn || !activeConn.peerConnection) return;
+  if (!activeConn || !activeConn.peerConnection || activeConn._iceListenerAttached) return;
+  activeConn._iceListenerAttached = true;
   const pc = activeConn.peerConnection;
   const syncIce = () => {
     if (mode !== "ONLINE" || activeConn !== conn) return;
     const iceState = pc.iceConnectionState;
     if (iceState === "checking" || iceState === "new") {
-      setConnectionStatus("connecting");
+      if (!activeConn.open) setConnectionStatus("connecting");
     } else if (iceState === "connected" || iceState === "completed") {
       setConnectionStatus("connected");
     } else if (iceState === "disconnected") {
@@ -613,19 +731,26 @@ function pasangIceListener(activeConn) {
 
 function pasangListenerKoneksi() {
   const activeConn = conn;
+  if (!activeConn) return;
   pasangIceListener(activeConn);
 
   activeConn.on("data", (data) => {
-    if (!data || typeof data !== "object" || !data.type) return;
+    if (activeConn !== conn || !data || typeof data !== "object" || !data.type) return;
     if (data.type === "hello" && myRole === "X") {
-      usernameO = (typeof data.name === "string" ? data.name : "").trim().slice(0, 16) || "Player O";
-      if (AVATAR_PATHS[data.avatar]) avatarO = data.avatar;
+      const nextName = (typeof data.name === "string" ? data.name : "").trim().slice(0, 16) || "Player O";
+      const nextAvatar = AVATAR_PATHS[data.avatar] ? data.avatar : "paladin";
+      if (mode !== "ONLINE" || !Array.isArray(papan) || papan.length !== UKURAN) {
+        pendingGuestHello = { name: nextName, avatar: nextAvatar };
+        return;
+      }
+      usernameO = nextName;
+      avatarO = nextAvatar;
       document.getElementById("namaO").textContent = `${usernameO} (O)`;
       document.getElementById("avatarO").innerHTML = getAvatarSvg(avatarO, "#ef4444");
       kirimStateOnline(document.getElementById("status").textContent);
     } else if (data.type === "move" && myRole === "X") {
+      if (mode !== "ONLINE" || !Array.isArray(papan) || papan.length !== UKURAN) return;
       if (
-        mode !== "ONLINE" ||
         selesai ||
         hostTransitioning ||
         polaHighlight.length > 0 ||
@@ -633,6 +758,9 @@ function pasangListenerKoneksi() {
         !isValidBoardIndex(data.idx) ||
         papan[data.idx] !== ""
       ) {
+        if (!hostTransitioning && polaHighlight.length === 0) {
+          kirimStateOnline(document.getElementById("status").textContent);
+        }
         return;
       }
       prosesLangkah(data.idx, "O");
@@ -649,11 +777,16 @@ function pasangListenerKoneksi() {
         playSfx("chat");
       }
     } else if (data.type === "state" && myRole === "O") {
+      if (mode !== "ONLINE") {
+        pendingInitialState = data;
+        return;
+      }
       terapkanStateOnline(data);
     }
   });
   activeConn.on("close", () => {
     if (activeConn !== conn) return;
+    conn = null;
     setConnectionStatus("disconnected");
     if (mode === "ONLINE" && !document.getElementById("gameArea").classList.contains("hidden")) {
       selesai = true;
@@ -664,7 +797,7 @@ function pasangListenerKoneksi() {
     }
   });
   activeConn.on("error", () => {
-    if (activeConn !== conn) return;
+    if (activeConn !== conn || activeConn.open) return;
     setConnectionStatus("disconnected");
   });
 }
@@ -1100,7 +1233,7 @@ function klik(i) {
   if (!isValidBoardIndex(i) || papan[i] !== "" || selesai || terkunci) return;
   if (mode === "AI" && giliran !== "X") return;
   if (mode === "ONLINE") {
-    if (connectionState !== "connected" || giliran !== myRole) return;
+    if (!conn || !conn.open || connectionState === "disconnected" || giliran !== myRole) return;
     if (myRole === "O") {
       terkunci = true;
       gambar();
@@ -1245,6 +1378,10 @@ function tampilkanPopup(judul, pesan) {
 }
 
 function tutupPopup() {
+  if (mode === "ONLINE" && (!conn || !conn.open)) {
+    kembaliMenu();
+    return;
+  }
   document.getElementById("popup").classList.remove("tampil");
   reset();
 }
@@ -1265,6 +1402,13 @@ function reset() {
   gambar();
   kirimStateOnline(teksAwal);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (myRole && peer && !peer.destroyed && peer.disconnected) {
+    try { peer.reconnect(); } catch (e) {}
+  }
+});
 
 window.addEventListener("resize", () => {
   const box = document.getElementById("onlineChatBox");

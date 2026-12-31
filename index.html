@@ -508,6 +508,145 @@
       font-weight: 700;
     }
 
+    /* Avatar Picker (Menu Monochrome) */
+    .avatar-label {
+      font-size: 11px;
+      color: #a1a1aa;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .avatar-picker {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .avatar-opt {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      border-radius: 3px;
+      color: #a1a1aa;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .avatar-opt:hover {
+      border-color: #a1a1aa;
+      color: #ffffff;
+    }
+    .avatar-opt.selected {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #09090b;
+    }
+
+    /* Copy Actions in Lobby */
+    .copy-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .copy-actions button {
+      flex: 1;
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+
+    /* Score Pill */
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #141418;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #d4d4d8;
+      margin-bottom: 8px;
+    }
+    .score-x { color: #60a5fa; }
+    .score-o { color: #f87171; }
+
+    /* Online Emotes & Room Chat */
+    .online-chat-box {
+      width: 100%;
+      max-width: 460px;
+      margin: 14px auto 0;
+      background: #141418;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+    }
+    .emote-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .emote-btn {
+      flex: 1;
+      min-width: 70px;
+      padding: 6px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+      background: #1e1e24;
+      border: 1px solid #3f3f46;
+      color: #e4e4e7;
+    }
+    .emote-btn:hover {
+      background: #27272a;
+      border-color: #a1a1aa;
+    }
+    .chat-log {
+      background: #0d0d10;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      height: 110px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .chat-msg {
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+    .chat-msg:last-child { margin-bottom: 0; }
+    .chat-sender-x { color: #60a5fa; font-weight: 700; }
+    .chat-sender-o { color: #f87171; font-weight: 700; }
+    .chat-sys { color: #71717a; font-style: italic; }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+    }
+    .chat-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #3f3f46;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+    }
+    .chat-input:focus { border-color: #3b82f6; }
+    .chat-send-btn {
+      padding: 8px 14px;
+      font-size: 12px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
     /* Keyframes */
     @keyframes popIn {
       0% { transform: scale(0.2); opacity: 0; }
@@ -553,6 +692,24 @@
   <div id="menuMode">
     <p>Pilih mode pertarungan:</p>
     <input type="text" id="inputUsernameMenu" class="username-input" maxlength="16" placeholder="Masukkan username..." oninput="syncUsername(this.value)">
+    <div class="avatar-label">Pilih Avatar</div>
+    <div class="avatar-picker" id="avatarPicker">
+      <button type="button" class="avatar-opt selected" data-avatar="warrior" title="Ksatria" onclick="pilihAvatar('warrior')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="paladin" title="Pelindung" onclick="pilihAvatar('paladin')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="mage" title="Penyihir" onclick="pilihAvatar('mage')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="rogue" title="Ninja" onclick="pilihAvatar('rogue')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="skull" title="Reaper" onclick="pilihAvatar('skull')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg>
+      </button>
+    </div>
     <button class="btn-mode btn-ai" onclick="mulaiMode('AI')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
       VS AI (Hard Mode)
@@ -585,10 +742,16 @@
       </button>
       <div id="roomCreatedArea" class="hidden">
         <div class="room-code-box" id="displayRoomCode">-----</div>
-        <button class="btn-ico" style="width:100%" onclick="salinLinkRoom()" id="btnSalinLink">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-          Salin Link Undangan
-        </button>
+        <div class="copy-actions">
+          <button class="btn-ico" onclick="salinKodeRoom()" id="btnSalinKode">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            Salin Kode
+          </button>
+          <button class="btn-ico" onclick="salinLinkRoom()" id="btnSalinLink">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Salin Link
+          </button>
+        </div>
       </div>
     </div>
 
@@ -628,6 +791,11 @@
 
       <!-- Tengah: Status & Papan -->
       <div class="center-board">
+        <div class="score-pill" id="scorePill">
+          <span class="score-x" id="scoreXText">0</span>
+          <span>SKOR</span>
+          <span class="score-o" id="scoreOText">0</span>
+        </div>
         <div id="status">Giliran X</div>
         <div id="papan"></div>
       </div>
@@ -655,6 +823,28 @@
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
         Reset Game
       </button>
+      <button class="btn-ico" onclick="toggleMute()" id="btnMute">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        Suara
+      </button>
+    </div>
+
+    <!-- Emote & Room Chat (khusus Online) -->
+    <div class="online-chat-box hidden" id="onlineChatBox">
+      <div class="emote-bar">
+        <button type="button" class="emote-btn" onclick="kirimEmote('GG!')">GG!</button>
+        <button type="button" class="emote-btn" onclick="kirimEmote('Mantap!')">Mantap!</button>
+        <button type="button" class="emote-btn" onclick="kirimEmote('Waduh!')">Waduh!</button>
+        <button type="button" class="emote-btn" onclick="kirimEmote('Rematch!')">Rematch!</button>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" onsubmit="kirimChat(event)">
+        <input type="text" id="chatInput" class="chat-input" maxlength="120" placeholder="Tulis pesan ke room...">
+        <button type="submit" class="chat-send-btn btn-ico">
+          <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          Kirim
+        </button>
+      </form>
     </div>
   </div>
   </div>
@@ -711,6 +901,93 @@
     let myUsername = "";
     let usernameX = "Player X";
     let usernameO = "Player O";
+    let myAvatar = "warrior";
+    let avatarX = "warrior";
+    let avatarO = "paladin";
+    let scoreX = 0;
+    let scoreO = 0;
+    let timerJoinTimeout = null;
+    let audioCtx = null;
+    let isMuted = false;
+
+    const AVATAR_PATHS = {
+      warrior: `<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/>`,
+      paladin: `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>`,
+      mage: `<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>`,
+      rogue: `<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>`,
+      skull: `<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/>`,
+      bot: `<rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/>`
+    };
+
+    function getAvatarSvg(key, color) {
+      const paths = AVATAR_PATHS[key] || AVATAR_PATHS.warrior;
+      return `<svg class="ico ico-lg" style="color:${color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    }
+
+    function pilihAvatar(key) {
+      if (!AVATAR_PATHS[key]) return;
+      myAvatar = key;
+      document.querySelectorAll("#avatarPicker .avatar-opt").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.avatar === key);
+      });
+      try { localStorage.setItem("tttrpg_avatar", key); } catch (e) {}
+    }
+
+    function playSfx(jenis) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        const tone = (freq, dur, type = "sine", vol = 0.08, delay = 0, endFreq = null) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now + delay);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + delay + dur);
+          gain.gain.setValueAtTime(vol, now + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur);
+        };
+
+        if (jenis === "place") tone(420, 0.07, "triangle", 0.07, 0, 560);
+        else if (jenis === "attack") tone(190, 0.16, "sawtooth", 0.09, 0, 70);
+        else if (jenis === "crit") { tone(260, 0.18, "sawtooth", 0.11, 0, 65); tone(520, 0.12, "square", 0.06, 0.04, 180); }
+        else if (jenis === "heal") { tone(523, 0.1, "sine", 0.07, 0); tone(659, 0.14, "sine", 0.07, 0.07); }
+        else if (jenis === "freeze") tone(880, 0.18, "sine", 0.06, 0, 1320);
+        else if (jenis === "poison") tone(150, 0.18, "triangle", 0.08, 0, 95);
+        else if (jenis === "win") { tone(523, 0.12, "triangle", 0.08, 0); tone(659, 0.12, "triangle", 0.08, 0.1); tone(784, 0.22, "triangle", 0.09, 0.2); }
+        else if (jenis === "lose") { tone(330, 0.15, "sawtooth", 0.07, 0, 220); tone(220, 0.25, "sawtooth", 0.07, 0.14, 130); }
+        else if (jenis === "chat") tone(720, 0.07, "sine", 0.04, 0, 880);
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      try { localStorage.setItem("tttrpg_muted", isMuted ? "1" : "0"); } catch (e) {}
+      updateMuteBtn();
+    }
+
+    function updateMuteBtn() {
+      const btn = document.getElementById("btnMute");
+      if (!btn) return;
+      btn.innerHTML = isMuted
+        ? `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg> Bisu`
+        : `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Suara`;
+    }
+
+    function updateScoreUI() {
+      document.getElementById("scoreXText").textContent = scoreX;
+      document.getElementById("scoreOText").textContent = scoreO;
+    }
 
     function syncUsername(val) {
       myUsername = val.slice(0, 16);
@@ -726,33 +1003,40 @@
       return bersih || fallback;
     }
 
-    const SVG_PLAYER_X = `<svg class="ico ico-lg" style="color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
-    const SVG_PLAYER_O = `<svg class="ico ico-lg" style="color:#ef4444" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
-    const SVG_BOT_O = `<svg class="ico ico-lg" style="color:#ef4444" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>`;
-
     function mulaiMode(pilihan) {
       mode = pilihan;
+      scoreX = 0;
+      scoreO = 0;
+      updateScoreUI();
       document.getElementById("menuMode").classList.add("hidden");
       document.getElementById("onlineLobby").classList.add("hidden");
       document.getElementById("gameArea").classList.remove("hidden");
 
       const onlineBadge = document.getElementById("onlineBadge");
+      const chatBox = document.getElementById("onlineChatBox");
       if (mode === "ONLINE") {
         onlineBadge.classList.remove("hidden");
         onlineBadge.textContent = `🟢 Online • Room ${roomCode} • Kamu: ${myRole}`;
+        chatBox.classList.remove("hidden");
+        clearChatLog();
+        tambahChatLog(null, "Terhubung ke room " + roomCode + ".", "sys");
         maxHpX = 100; maxHpO = 100;
         document.getElementById("labelMode").textContent = "ONLINE PVP - 1V1";
         if (myRole === "X") {
           usernameX = getMyDisplayName("Player X");
           usernameO = "Player O";
+          avatarX = myAvatar;
+          avatarO = "paladin";
         } else {
           usernameX = "Player X";
           usernameO = getMyDisplayName("Player O");
+          avatarX = "warrior";
+          avatarO = myAvatar;
         }
         document.getElementById("namaX").textContent = `${usernameX} (X)`;
         document.getElementById("namaO").textContent = `${usernameO} (O)`;
-        document.getElementById("avatarX").innerHTML = SVG_PLAYER_X;
-        document.getElementById("avatarO").innerHTML = SVG_PLAYER_O;
+        document.getElementById("avatarX").innerHTML = getAvatarSvg(avatarX, "#3b82f6");
+        document.getElementById("avatarO").innerHTML = getAvatarSvg(avatarO, "#ef4444");
         if (myRole === "X") {
           reset();
         }
@@ -760,26 +1044,32 @@
       }
 
       onlineBadge.classList.add("hidden");
+      chatBox.classList.add("hidden");
       if (mode === "AI") {
         maxHpX = 100; maxHpO = 120;
         usernameX = getMyDisplayName("Kamu");
+        avatarX = myAvatar;
+        avatarO = "bot";
         document.getElementById("labelMode").textContent = "VS AI - HARD MODE";
         document.getElementById("namaX").textContent = `${usernameX} (X)`;
         document.getElementById("namaO").textContent = "AI Boss (O)";
-        document.getElementById("avatarX").innerHTML = SVG_PLAYER_X;
-        document.getElementById("avatarO").innerHTML = SVG_BOT_O;
+        document.getElementById("avatarX").innerHTML = getAvatarSvg(avatarX, "#3b82f6");
+        document.getElementById("avatarO").innerHTML = getAvatarSvg("bot", "#ef4444");
       } else {
         maxHpX = 100; maxHpO = 100;
+        avatarX = myAvatar;
+        avatarO = "paladin";
         document.getElementById("labelMode").textContent = "PVP - 2 PEMAIN";
         document.getElementById("namaX").textContent = "P1 (X)";
         document.getElementById("namaO").textContent = "P2 (O)";
-        document.getElementById("avatarX").innerHTML = SVG_PLAYER_X;
-        document.getElementById("avatarO").innerHTML = SVG_PLAYER_O;
+        document.getElementById("avatarX").innerHTML = getAvatarSvg(avatarX, "#3b82f6");
+        document.getElementById("avatarO").innerHTML = getAvatarSvg(avatarO, "#ef4444");
       }
       reset();
     }
 
     function tutupKoneksiOnline() {
+      clearTimeout(timerJoinTimeout);
       if (conn) {
         try { conn.close(); } catch (e) {}
         conn = null;
@@ -880,32 +1170,86 @@
       setLobbyStatus(`Menghubungkan ke room ${roomCode}...`, "#a1a1aa");
 
       peer = new Peer();
+      timerJoinTimeout = setTimeout(() => {
+        tutupKoneksiOnline();
+        setLobbyStatus("Room tidak ditemukan atau waktu habis.", "#e4e4e7");
+        document.getElementById("btnGabungRoom").disabled = false;
+        document.getElementById("boxBuatRoom").classList.remove("hidden");
+      }, 10000);
+
       peer.on("open", () => {
         conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
         pasangListenerKoneksi();
         conn.on("open", () => {
+          clearTimeout(timerJoinTimeout);
           mulaiMode("ONLINE");
-          kirimPesan({ type: "hello", name: getMyDisplayName("Player O") });
+          kirimPesan({ type: "hello", name: getMyDisplayName("Player O"), avatar: myAvatar });
         });
       });
       peer.on("error", (err) => {
+        clearTimeout(timerJoinTimeout);
         setLobbyStatus("Tidak bisa terhubung ke room: " + (err.type || err.message), "#e4e4e7");
         document.getElementById("btnGabungRoom").disabled = false;
         document.getElementById("boxBuatRoom").classList.remove("hidden");
       });
     }
 
-    function salinLinkRoom() {
-      const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => {
-          setLobbyStatus("Link undangan disalin!", "#ffffff");
-        }).catch(() => {
-          setLobbyStatus("Bagikan kode: " + roomCode, "#ffffff");
-        });
-      } else {
-        setLobbyStatus("Bagikan kode: " + roomCode, "#ffffff");
+    function salinFallback(teks) {
+      const ta = document.createElement("textarea");
+      ta.value = teks;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, teks.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function flashTombolSalin(btnId, berhasil) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+      btn.textContent = berhasil ? "✓ Tersalin" : "Gagal salin";
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+      }, 1500);
+    }
+
+    async function salinTeks(teks, pesanSukses, btnId) {
+      if (!teks) return;
+      let berhasil = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(teks);
+          berhasil = true;
+        } catch (e) {}
       }
+      if (!berhasil) {
+        berhasil = salinFallback(teks);
+      }
+      flashTombolSalin(btnId, berhasil);
+      if (berhasil) {
+        setLobbyStatus(pesanSukses, "#ffffff");
+      } else {
+        setLobbyStatus("Salin manual: " + teks, "#e4e4e7");
+      }
+    }
+
+    function salinKodeRoom() {
+      salinTeks(roomCode, "Kode room disalin: " + roomCode, "btnSalinKode");
+    }
+
+    function salinLinkRoom() {
+      const baseUrl = window.location.href.split("?")[0].split("#")[0];
+      const url = `${baseUrl}?room=${roomCode}`;
+      salinTeks(url, "Link undangan disalin!", "btnSalinLink");
     }
 
     function pasangListenerKoneksi() {
@@ -913,12 +1257,20 @@
         if (!data || !data.type) return;
         if (data.type === "hello" && myRole === "X") {
           usernameO = (data.name || "").trim().slice(0, 16) || "Player O";
+          if (AVATAR_PATHS[data.avatar]) avatarO = data.avatar;
           document.getElementById("namaO").textContent = `${usernameO} (O)`;
+          document.getElementById("avatarO").innerHTML = getAvatarSvg(avatarO, "#ef4444");
           kirimStateOnline(document.getElementById("status").textContent);
         } else if (data.type === "move" && myRole === "X") {
           prosesLangkah(data.idx, "O");
         } else if (data.type === "reset" && myRole === "X") {
           reset();
+        } else if (data.type === "emote") {
+          tampilkanEmote(data.role, data.text);
+        } else if (data.type === "chat") {
+          const pengirim = data.role === "X" ? usernameX : usernameO;
+          tambahChatLog(pengirim, data.text, data.role === "X" ? "x" : "o");
+          playSfx("chat");
         } else if (data.type === "state" && myRole === "O") {
           terapkanStateOnline(data);
         }
@@ -928,9 +1280,58 @@
           selesai = true;
           terkunci = true;
           gambar();
+          tambahChatLog(null, "Lawan keluar dari room.", "sys");
           tampilkanPopup("Koneksi Terputus", "Lawan keluar dari room.");
         }
       });
+    }
+
+    function clearChatLog() {
+      const log = document.getElementById("chatLog");
+      if (log) log.innerHTML = "";
+    }
+
+    function tambahChatLog(sender, text, jenis) {
+      const log = document.getElementById("chatLog");
+      if (!log) return;
+      const row = document.createElement("div");
+      row.className = "chat-msg";
+      if (jenis === "sys") {
+        row.classList.add("chat-sys");
+        row.textContent = text;
+      } else {
+        const span = document.createElement("span");
+        span.className = jenis === "x" ? "chat-sender-x" : "chat-sender-o";
+        span.textContent = sender + ": ";
+        row.appendChild(span);
+        row.appendChild(document.createTextNode(text));
+      }
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function kirimChat(e) {
+      e.preventDefault();
+      if (mode !== "ONLINE" || !conn || !conn.open) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim().slice(0, 120);
+      if (!text) return;
+      input.value = "";
+      const nama = myRole === "X" ? usernameX : usernameO;
+      tambahChatLog(nama, text, myRole === "X" ? "x" : "o");
+      kirimPesan({ type: "chat", role: myRole, text });
+    }
+
+    function tampilkanEmote(role, text) {
+      const cardId = role === "X" ? "cardX" : "cardO";
+      floatingText(cardId, text, "#facc15");
+      playSfx("chat");
+    }
+
+    function kirimEmote(text) {
+      if (mode !== "ONLINE" || !conn || !conn.open) return;
+      tampilkanEmote(myRole, text);
+      kirimPesan({ type: "emote", role: myRole, text });
     }
 
     function kirimPesan(payload) {
@@ -954,6 +1355,10 @@
         statusText,
         usernameX,
         usernameO,
+        avatarX,
+        avatarO,
+        scoreX,
+        scoreO,
         popup: currentPopup,
         fx: [...pendingFx]
       });
@@ -976,14 +1381,22 @@
       terkunci = selesai || (giliran !== myRole) || polaHighlight.length > 0;
       if (data.usernameX) usernameX = data.usernameX;
       if (data.usernameO) usernameO = data.usernameO;
+      if (data.avatarX && AVATAR_PATHS[data.avatarX]) avatarX = data.avatarX;
+      if (data.avatarO && AVATAR_PATHS[data.avatarO]) avatarO = data.avatarO;
+      if (typeof data.scoreX === "number") scoreX = data.scoreX;
+      if (typeof data.scoreO === "number") scoreO = data.scoreO;
+      updateScoreUI();
       document.getElementById("namaX").textContent = `${usernameX} (X)`;
       document.getElementById("namaO").textContent = `${usernameO} (O)`;
+      document.getElementById("avatarX").innerHTML = getAvatarSvg(avatarX, "#3b82f6");
+      document.getElementById("avatarO").innerHTML = getAvatarSvg(avatarO, "#ef4444");
 
       setStatus(data.statusText || "");
       gambar();
 
       if (Array.isArray(data.fx)) {
         data.fx.forEach(fx => {
+          if (fx.sfx) playSfx(fx.sfx);
           if (fx.anim && fx.elId) triggerAnim(document.getElementById(fx.elId), fx.anim);
           if (fx.floatText && fx.cardId) floatingText(fx.cardId, fx.floatText, fx.color);
         });
@@ -1115,19 +1528,22 @@
         if (siapa === "X") hpX += 20; else hpO += 20;
         triggerAnim(document.getElementById(cardId), "heal");
         floatingText(cardId, "+20 HP", "#22c55e");
-        pendingFx.push({ elId: cardId, anim: "heal", cardId, floatText: "+20 HP", color: "#22c55e" });
+        playSfx("heal");
+        pendingFx.push({ elId: cardId, anim: "heal", cardId, floatText: "+20 HP", color: "#22c55e", sfx: "heal" });
       }
       if (item.id === "freeze") {
         lawan.freeze += 1;
         let targetCard = siapa === "X" ? "cardO" : "cardX";
         floatingText(targetCard, "FREEZE", "#3b82f6");
-        pendingFx.push({ cardId: targetCard, floatText: "FREEZE", color: "#3b82f6" });
+        playSfx("freeze");
+        pendingFx.push({ cardId: targetCard, floatText: "FREEZE", color: "#3b82f6", sfx: "freeze" });
       }
       if (item.id === "poison") {
         lawan.poison = 3;
         let targetCard = siapa === "X" ? "cardO" : "cardX";
         floatingText(targetCard, "POISON", "#ef4444");
-        pendingFx.push({ cardId: targetCard, floatText: "POISON", color: "#ef4444" });
+        playSfx("poison");
+        pendingFx.push({ cardId: targetCard, floatText: "POISON", color: "#ef4444", sfx: "poison" });
       }
 
       return ` Dapat ${item.icon} ${item.label}!`;
@@ -1156,10 +1572,11 @@
       triggerAnim(document.getElementById(targetCard), "hit");
       triggerAnim(document.getElementById("papan"), "shake-board");
       floatingText(targetCard, `${isCrit ? "CRIT " : ""}-${dmg}`, "#ef4444");
+      playSfx(isCrit ? "crit" : "attack");
       pendingFx.push(
         { elId: targetCard, anim: "hit" },
         { elId: "papan", anim: "shake-board" },
-        { cardId: targetCard, floatText: `${isCrit ? "CRIT " : ""}-${dmg}`, color: "#ef4444" }
+        { cardId: targetCard, floatText: `${isCrit ? "CRIT " : ""}-${dmg}`, color: "#ef4444", sfx: isCrit ? "crit" : "attack" }
       );
       const teksSerang = `${namaPemain(siapa)} menyerang! -${dmg} HP (x${combo})`;
       setStatus(teksSerang);
@@ -1195,11 +1612,17 @@
       gambar();
 
       if (oMenang) {
+        scoreO += 1;
+        updateScoreUI();
+        playSfx(mode === "AI" ? "lose" : "win");
         currentPopup = {
           judul: mode === "AI" ? "Kamu Kalah" : `${namaPemain("O")} Menang`,
           pesan: `HP ${namaPemain("X")} habis.`
         };
       } else {
+        scoreX += 1;
+        updateScoreUI();
+        playSfx("win");
         currentPopup = {
           judul: mode === "AI" ? "Kamu Menang" : `${namaPemain("X")} Menang`,
           pesan: `HP ${namaPemain("O")} habis.`
@@ -1250,6 +1673,9 @@
         terkunci = true;
         return serang(siapa, garis);
       }
+
+      playSfx("place");
+      pendingFx.push({ sfx: "place" });
 
       if (!papan.includes("")) {
         papan = Array(UKURAN).fill("");
@@ -1393,6 +1819,10 @@
       try {
         const savedName = localStorage.getItem("tttrpg_username") || "";
         if (savedName) syncUsername(savedName);
+        const savedAvatar = localStorage.getItem("tttrpg_avatar") || "";
+        if (savedAvatar && AVATAR_PATHS[savedAvatar]) pilihAvatar(savedAvatar);
+        isMuted = localStorage.getItem("tttrpg_muted") === "1";
+        updateMuteBtn();
       } catch (e) {}
 
       const params = new URLSearchParams(window.location.search);

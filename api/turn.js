@@ -5,14 +5,25 @@ const DEFAULT_STUN_SERVERS = [
   { urls: "stun:stun.relay.metered.ca:80" }
 ];
 
-async function fetchMeteredIceServers(domain, apiKey) {
+async function fetchMeteredIceServers(domain, { apiKey, secretKey }) {
   const cleanDomain = domain.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  const url = `https://${cleanDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Metered HTTP ${res.status}`);
-  const data = await res.json();
-  if (!Array.isArray(data)) throw new Error("Invalid Metered response");
-  return data;
+
+  if (apiKey) {
+    const url = `https://${cleanDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Metered HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error("Invalid Metered response");
+    return data;
+  }
+
+  if (secretKey) {
+    throw new Error(
+      "METERED_SECRET_KEY tidak cocok untuk endpoint /api/v1/turn/credentials; gunakan METERED_API_KEY"
+    );
+  }
+
+  throw new Error("Metered credential missing");
 }
 
 async function fetchCloudflareIceServers(keyId, apiToken) {
@@ -41,13 +52,17 @@ module.exports = async function handler(req, res) {
   }
 
   const meteredDomain = process.env.METERED_DOMAIN;
-  const meteredKey = process.env.METERED_SECRET_KEY;
+  const meteredApiKey = process.env.METERED_API_KEY;
+  const meteredSecretKey = process.env.METERED_SECRET_KEY;
   const cfKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
   const cfToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
 
   try {
-    if (meteredDomain && meteredKey) {
-      const turnServers = await fetchMeteredIceServers(meteredDomain, meteredKey);
+    if (meteredDomain && (meteredApiKey || meteredSecretKey)) {
+      const turnServers = await fetchMeteredIceServers(meteredDomain, {
+        apiKey: meteredApiKey,
+        secretKey: meteredSecretKey
+      });
       res.status(200).json({
         iceServers: [...DEFAULT_STUN_SERVERS, ...turnServers],
         turnEnabled: true,

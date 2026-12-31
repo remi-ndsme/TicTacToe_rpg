@@ -4,25 +4,59 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tic Tac Toe RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 17.5 3 6V3h3l11.5 11.5'/%3E%3Cpath d='M13 19l6-6'/%3E%3Cpath d='M16 16l4 4'/%3E%3Cpath d='M19 21l2-2'/%3E%3C/svg%3E">
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
       text-align: center;
       background: #0a0a0c;
       color: #f4f4f5;
       margin: 0;
       padding: 16px;
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       overflow-x: hidden;
+    }
+    .main-wrap {
+      flex: 1;
+      width: 100%;
+    }
+    input, button {
+      font-family: inherit;
     }
     h1 {
       margin: 4px 0 2px;
-      font-size: 25px;
-      letter-spacing: 2px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
       color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .ico {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .ico-lg {
+      width: 24px;
+      height: 24px;
+    }
+    .btn-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
     .sub {
       font-size: 11px;
@@ -33,42 +67,36 @@
       text-transform: uppercase;
     }
 
+    /* Menu Mode */
     #menuMode {
       width: 100%;
       max-width: 360px;
-      margin: 32px auto;
+      margin: clamp(32px, 14vh, 120px) auto 32px;
       background: #141418;
       border: 1px solid #3f3f46;
-      border-radius: 12px;
+      border-radius: 4px;
       padding: 24px 20px;
     }
-    #menuMode p { color: #a1a1aa; font-size: 14px; margin: 6px 0 22px; }
+    #menuMode p { color: #a1a1aa; font-size: 14px; margin: 6px 0 18px; }
     .btn-mode {
-      display: block; width: 100%; padding: 14px; margin-bottom: 12px;
-      font-size: 15px; font-weight: bold; border-radius: 8px;
-      cursor: pointer; transition: transform 0.12s, background 0.15s;
-      letter-spacing: 0.5px;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      width: 100%; padding: 14px; margin-bottom: 10px;
+      font-size: 14px; font-weight: 700; border-radius: 3px;
+      cursor: pointer; transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      letter-spacing: 0.3px;
     }
     .btn-mode:hover { transform: translateY(-2px); }
-    .btn-ai {
-      background: #1c1919;
-      border: 1px solid #ef4444;
-      color: #fca5a5;
+    .btn-ai, .btn-pvp, .btn-online {
+      background: #18181b;
+      border: 1px solid #52525b;
+      color: #f4f4f5;
     }
-    .btn-ai:hover { background: #ef4444; color: #ffffff; }
-    .btn-pvp {
-      background: #161a20;
-      border: 1px solid #3b82f6;
-      color: #93c5fd;
+    .btn-ai:hover, .btn-pvp:hover, .btn-online:hover {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #09090b;
     }
-    .btn-pvp:hover { background: #3b82f6; color: #ffffff; }
-    .btn-online {
-      background: #13221a;
-      border: 1px solid #22c55e;
-      color: #86efac;
-      margin-bottom: 0;
-    }
-    .btn-online:hover { background: #22c55e; color: #0a0a0c; }
+    .btn-online { margin-bottom: 0; }
 
     /* Online Lobby */
     #onlineLobby {
@@ -77,15 +105,16 @@
       margin: 24px auto;
       background: #141418;
       border: 1px solid #3f3f46;
-      border-radius: 12px;
+      border-radius: 4px;
       padding: 22px 18px;
     }
     #onlineLobby h2 { margin: 0 0 6px; font-size: 18px; color: #ffffff; }
     #onlineLobby p { color: #a1a1aa; font-size: 13px; margin: 0 0 16px; }
+    #onlineLobby button { border-radius: 3px; }
     .lobby-section {
       background: #0f0f13;
       border: 1px solid #27272a;
-      border-radius: 10px;
+      border-radius: 3px;
       padding: 14px;
       margin-bottom: 12px;
     }
@@ -111,7 +140,7 @@
       min-width: 0;
       width: 100%;
       padding: 10px 10px;
-      border-radius: 8px;
+      border-radius: 3px;
       border: 1px solid #3f3f46;
       background: #18181b;
       color: #ffffff;
@@ -122,11 +151,11 @@
       text-align: center;
       outline: none;
     }
-    .lobby-input:focus { border-color: #22c55e; }
+    .lobby-input:focus { border-color: #ffffff; }
     .username-input {
       width: 100%;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 3px;
       border: 1px solid #3f3f46;
       background: #18181b;
       color: #ffffff;
@@ -136,15 +165,16 @@
       outline: none;
       margin-bottom: 14px;
     }
-    .username-input:focus { border-color: #3b82f6; }
+    .username-input:focus { border-color: #ffffff; }
     .room-code-box {
+      font-family: 'Space Grotesk', sans-serif;
       font-size: clamp(20px, 6vw, 26px);
       font-weight: bold;
       letter-spacing: clamp(2px, 1.5vw, 5px);
-      color: #4ade80;
+      color: #ffffff;
       background: #18181b;
-      border: 1px dashed #22c55e;
-      border-radius: 8px;
+      border: 1px dashed #71717a;
+      border-radius: 3px;
       padding: 10px;
       margin: 8px 0 10px;
       user-select: all;
@@ -158,11 +188,11 @@
       overflow-wrap: anywhere;
     }
     .btn-green {
-      background: #22c55e;
-      border-color: #22c55e;
-      color: #0a0a0c;
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #09090b;
     }
-    .btn-green:hover { background: #16a34a; color: #ffffff; border-color: #16a34a; }
+    .btn-green:hover { background: #d4d4d8; color: #09090b; border-color: #d4d4d8; }
     .online-badge {
       display: inline-block;
       max-width: 100%;
@@ -340,6 +370,7 @@
       width: 100%;
       aspect-ratio: 1 / 1;
       background: #1e1e24;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: clamp(22px, 6.5vw, 32px);
       font-weight: bold;
       display: flex;
@@ -425,7 +456,7 @@
       width: 100%;
       margin-bottom: 8px;
     }
-    .modal .btn-primary:hover { background: #16a34a; color: #ffffff; }
+    .modal .btn-primary:hover { background: #16a34a; border-color: #16a34a; color: #ffffff; }
     .modal .btn-sec { width: 100%; }
 
     /* Responsif untuk Layar Kecil / HP */
@@ -454,6 +485,27 @@
     @media (max-width: 360px) {
       .lobby-row { flex-direction: column; }
       .lobby-row button { width: 100%; }
+    }
+
+    .credit {
+      margin-top: auto;
+      padding: 20px 8px 4px;
+      font-size: 12px;
+      color: #71717a;
+      letter-spacing: 0.3px;
+    }
+    .credit-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #141418;
+      border: 1px solid #27272a;
+    }
+    .credit-author {
+      color: #e4e4e7;
+      font-weight: 700;
     }
 
     /* Keyframes */
@@ -491,15 +543,28 @@
   </style>
 </head>
 <body>
-  <h1>Tic Tac Toe RPG</h1>
+  <div class="main-wrap">
+  <h1>
+    <svg class="ico ico-lg" style="color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg>
+    Tic Tac Toe RPG
+  </h1>
 
   <!-- Menu Pilih Mode -->
   <div id="menuMode">
     <p>Pilih mode pertarungan:</p>
     <input type="text" id="inputUsernameMenu" class="username-input" maxlength="16" placeholder="Masukkan username..." oninput="syncUsername(this.value)">
-    <button class="btn-mode btn-ai" onclick="mulaiMode('AI')">VS AI (Hard Mode)</button>
-    <button class="btn-mode btn-pvp" onclick="mulaiMode('PVP')">PVP (Lokal 2 Pemain)</button>
-    <button class="btn-mode btn-online" onclick="bukaLobbyOnline()">Online (Main Bareng)</button>
+    <button class="btn-mode btn-ai" onclick="mulaiMode('AI')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
+      VS AI (Hard Mode)
+    </button>
+    <button class="btn-mode btn-pvp" onclick="mulaiMode('PVP')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      PVP (Lokal 2 Pemain)
+    </button>
+    <button class="btn-mode btn-online" onclick="bukaLobbyOnline()">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+      Online (Main Bareng)
+    </button>
   </div>
 
   <!-- Lobby Online -->
@@ -514,10 +579,16 @@
 
     <div class="lobby-section" id="boxBuatRoom">
       <label>Buat Room Baru (Kamu jadi X)</label>
-      <button class="btn-green" style="width:100%" onclick="buatRoom()" id="btnBuatRoom">Buat Room</button>
+      <button class="btn-green btn-ico" style="width:100%" onclick="buatRoom()" id="btnBuatRoom">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+        Buat Room
+      </button>
       <div id="roomCreatedArea" class="hidden">
         <div class="room-code-box" id="displayRoomCode">-----</div>
-        <button style="width:100%" onclick="salinLinkRoom()" id="btnSalinLink">Salin Link Undangan</button>
+        <button class="btn-ico" style="width:100%" onclick="salinLinkRoom()" id="btnSalinLink">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Salin Link Undangan
+        </button>
       </div>
     </div>
 
@@ -525,12 +596,18 @@
       <label>Gabung Room Teman (Kamu jadi O)</label>
       <div class="lobby-row">
         <input type="text" id="inputRoomCode" class="lobby-input" maxlength="6" placeholder="KODE">
-        <button class="btn-green" onclick="gabungRoom()" id="btnGabungRoom">Gabung</button>
+        <button class="btn-green btn-ico" onclick="gabungRoom()" id="btnGabungRoom">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+          Gabung
+        </button>
       </div>
     </div>
 
     <div class="lobby-status" id="lobbyStatus"></div>
-    <button style="width:100%" onclick="kembaliMenu()">Kembali ke Menu</button>
+    <button class="btn-ico" style="width:100%" onclick="kembaliMenu()">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      Kembali ke Menu
+    </button>
   </div>
 
   <!-- Area Game -->
@@ -570,10 +647,24 @@
       💥 +15 Dmg &nbsp;|&nbsp; 💚 +20 HP &nbsp;|&nbsp; ❄️ Freeze 1 turn &nbsp;|&nbsp; ☠️ Poison 3 turn &nbsp;|&nbsp; 🛡️ -50% Dmg
     </div>
     <div class="actions">
-      <button onclick="kembaliMenu()">Menu</button>
-      <button onclick="reset()">Reset Game</button>
+      <button class="btn-ico" onclick="kembaliMenu()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Menu
+      </button>
+      <button class="btn-ico" onclick="reset()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset Game
+      </button>
     </div>
   </div>
+  </div>
+
+  <footer class="credit">
+    <span class="credit-inner">
+      <svg class="ico" style="width:14px;height:14px;color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      Dibuat oleh <span class="credit-author">Ahmad Faisal</span>
+    </span>
+  </footer>
 
   <!-- Pop-up Modal -->
   <div id="popup" class="overlay">
@@ -635,6 +726,10 @@
       return bersih || fallback;
     }
 
+    const SVG_PLAYER_X = `<svg class="ico ico-lg" style="color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+    const SVG_PLAYER_O = `<svg class="ico ico-lg" style="color:#ef4444" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+    const SVG_BOT_O = `<svg class="ico ico-lg" style="color:#ef4444" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>`;
+
     function mulaiMode(pilihan) {
       mode = pilihan;
       document.getElementById("menuMode").classList.add("hidden");
@@ -656,8 +751,8 @@
         }
         document.getElementById("namaX").textContent = `${usernameX} (X)`;
         document.getElementById("namaO").textContent = `${usernameO} (O)`;
-        document.getElementById("avatarX").textContent = "X";
-        document.getElementById("avatarO").textContent = "O";
+        document.getElementById("avatarX").innerHTML = SVG_PLAYER_X;
+        document.getElementById("avatarO").innerHTML = SVG_PLAYER_O;
         if (myRole === "X") {
           reset();
         }
@@ -671,15 +766,15 @@
         document.getElementById("labelMode").textContent = "VS AI - HARD MODE";
         document.getElementById("namaX").textContent = `${usernameX} (X)`;
         document.getElementById("namaO").textContent = "AI Boss (O)";
-        document.getElementById("avatarX").textContent = "X";
-        document.getElementById("avatarO").textContent = "O";
+        document.getElementById("avatarX").innerHTML = SVG_PLAYER_X;
+        document.getElementById("avatarO").innerHTML = SVG_BOT_O;
       } else {
         maxHpX = 100; maxHpO = 100;
         document.getElementById("labelMode").textContent = "PVP - 2 PEMAIN";
         document.getElementById("namaX").textContent = "P1 (X)";
         document.getElementById("namaO").textContent = "P2 (O)";
-        document.getElementById("avatarX").textContent = "X";
-        document.getElementById("avatarO").textContent = "O";
+        document.getElementById("avatarX").innerHTML = SVG_PLAYER_X;
+        document.getElementById("avatarO").innerHTML = SVG_PLAYER_O;
       }
       reset();
     }
@@ -740,7 +835,7 @@
 
     function buatRoom() {
       if (typeof Peer === "undefined") {
-        return setLobbyStatus("Library online gagal dimuat. Cek koneksi internet.", "#ef4444");
+        return setLobbyStatus("Library online gagal dimuat. Cek koneksi internet.", "#e4e4e7");
       }
       tutupKoneksiOnline();
       roomCode = generateRoomCode();
@@ -753,7 +848,7 @@
       peer.on("open", () => {
         document.getElementById("displayRoomCode").textContent = roomCode;
         document.getElementById("roomCreatedArea").classList.remove("hidden");
-        setLobbyStatus("Menunggu lawan bergabung...", "#facc15");
+        setLobbyStatus("Menunggu lawan bergabung...", "#d4d4d8");
       });
       peer.on("connection", (incoming) => {
         if (conn) { incoming.close(); return; }
@@ -764,18 +859,18 @@
         });
       });
       peer.on("error", (err) => {
-        setLobbyStatus("Gagal membuat room: " + (err.type || err.message), "#ef4444");
+        setLobbyStatus("Gagal membuat room: " + (err.type || err.message), "#e4e4e7");
         document.getElementById("btnBuatRoom").disabled = false;
       });
     }
 
     function gabungRoom() {
       if (typeof Peer === "undefined") {
-        return setLobbyStatus("Library online gagal dimuat. Cek koneksi internet.", "#ef4444");
+        return setLobbyStatus("Library online gagal dimuat. Cek koneksi internet.", "#e4e4e7");
       }
       const kode = document.getElementById("inputRoomCode").value.trim().toUpperCase();
       if (kode.length < 4) {
-        return setLobbyStatus("Masukkan kode room yang valid.", "#ef4444");
+        return setLobbyStatus("Masukkan kode room yang valid.", "#e4e4e7");
       }
       tutupKoneksiOnline();
       roomCode = kode;
@@ -794,7 +889,7 @@
         });
       });
       peer.on("error", (err) => {
-        setLobbyStatus("Tidak bisa terhubung ke room: " + (err.type || err.message), "#ef4444");
+        setLobbyStatus("Tidak bisa terhubung ke room: " + (err.type || err.message), "#e4e4e7");
         document.getElementById("btnGabungRoom").disabled = false;
         document.getElementById("boxBuatRoom").classList.remove("hidden");
       });
@@ -804,12 +899,12 @@
       const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
       if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(() => {
-          setLobbyStatus("Link undangan disalin!", "#4ade80");
+          setLobbyStatus("Link undangan disalin!", "#ffffff");
         }).catch(() => {
-          setLobbyStatus("Bagikan kode: " + roomCode, "#4ade80");
+          setLobbyStatus("Bagikan kode: " + roomCode, "#ffffff");
         });
       } else {
-        setLobbyStatus("Bagikan kode: " + roomCode, "#4ade80");
+        setLobbyStatus("Bagikan kode: " + roomCode, "#ffffff");
       }
     }
 
@@ -1293,6 +1388,7 @@
       kirimStateOnline(teksAwal);
     }
 
+    // Auto-buka lobby jika ada parameter ?room=KODE di URL
     window.addEventListener("DOMContentLoaded", () => {
       try {
         const savedName = localStorage.getItem("tttrpg_username") || "";
@@ -1304,7 +1400,7 @@
       if (roomParam) {
         bukaLobbyOnline();
         document.getElementById("inputRoomCode").value = roomParam.trim().toUpperCase().slice(0, 6);
-        setLobbyStatus("Klik Gabung untuk masuk ke room.", "#4ade80");
+        setLobbyStatus("Klik Gabung untuk masuk ke room.", "#ffffff");
       }
     });
   </script>

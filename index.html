@@ -32,15 +32,17 @@
     }
     h1 {
       margin: 4px 0 2px;
+      width: 100%;
       font-family: 'Space Grotesk', sans-serif;
       font-size: 26px;
       letter-spacing: 1.5px;
       text-transform: uppercase;
       color: #ffffff;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
+      transition: padding-left 0.22s ease;
     }
     .ico {
       width: 18px;
@@ -574,16 +576,157 @@
     .score-x { color: #60a5fa; }
     .score-o { color: #f87171; }
 
-    /* Online Emotes & Room Chat */
-    .online-chat-box {
+    /* Layout Desktop Fixed Sidebar Kiri vs Tablet/HP Slide-in Drawer */
+    .game-layout {
+      display: block;
       width: 100%;
-      max-width: 460px;
-      margin: 14px auto 0;
+    }
+    .game-main {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      transition: padding-left 0.22s ease;
+    }
+    @media (min-width: 1025px) {
+      body.online-sidebar-open h1,
+      #gameArea.online-layout:not(.chat-minimized) .game-main {
+        max-width: none;
+        padding-left: 284px;
+      }
+      #gameArea.online-layout:not(.chat-minimized) .battle-arena {
+        max-width: 820px;
+      }
+    }
+    @media (min-width: 1025px) and (max-width: 1180px) {
+      #gameArea.online-layout:not(.chat-minimized) .battle-arena {
+        gap: 12px;
+      }
+      #gameArea.online-layout:not(.chat-minimized) .fighter {
+        width: 166px;
+        padding: 12px 10px;
+      }
+      #gameArea.online-layout:not(.chat-minimized) .center-board,
+      #gameArea.online-layout:not(.chat-minimized) #papan,
+      #gameArea.online-layout:not(.chat-minimized) #status {
+        max-width: 296px;
+      }
+    }
+
+    /* Tombol Chat (Mobile/Tablet) & Backdrop */
+    .chat-toggle-btn {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 45;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #141418;
+      border: 1px solid #3f3f46;
+      color: #f4f4f5;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    .chat-toggle-btn:hover {
+      background: #27272a;
+      border-color: #a1a1aa;
+    }
+    .chat-unread {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .chat-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 55;
+    }
+    .chat-backdrop.tampil { display: block; }
+
+    /* Online Emotes & Room Chat (Fixed Full-Height Kiri di Desktop) */
+    .online-chat-box {
+      position: fixed;
+      left: 16px;
+      top: 16px;
+      bottom: 16px;
+      width: 268px;
+      z-index: 40;
+      margin: 0;
       background: #141418;
       border: 1px solid #3f3f46;
       border-radius: 10px;
       padding: 12px;
       text-align: left;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .chat-min-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: #1e1e24;
+      border: 1px solid #3f3f46;
+      color: #d4d4d8;
+    }
+    .chat-min-btn:hover { background: #27272a; border-color: #a1a1aa; }
+    @media (min-width: 1025px) {
+      .online-chat-box.minimized {
+        bottom: auto;
+        width: auto;
+        min-width: 168px;
+        padding: 8px 12px;
+      }
+      .online-chat-box.minimized .chat-drawer-header {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+        gap: 10px;
+      }
+      .online-chat-box.minimized .emote-bar,
+      .online-chat-box.minimized .chat-log,
+      .online-chat-box.minimized .chat-form {
+        display: none;
+      }
+    }
+    .chat-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #27272a;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .chat-drawer-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .chat-close-btn {
+      display: none;
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: #1e1e24;
+      border: 1px solid #3f3f46;
+      color: #d4d4d8;
     }
     .emote-bar {
       display: flex;
@@ -593,8 +736,8 @@
     }
     .emote-btn {
       flex: 1;
-      min-width: 70px;
-      padding: 6px 8px;
+      min-width: 62px;
+      padding: 6px 6px;
       font-size: 11px;
       border-radius: 6px;
       background: #1e1e24;
@@ -610,11 +753,44 @@
       border: 1px solid #27272a;
       border-radius: 8px;
       padding: 8px 10px;
-      height: 110px;
+      flex: 1;
+      min-height: 140px;
       overflow-y: auto;
       font-size: 12px;
       line-height: 1.45;
       margin-bottom: 8px;
+    }
+
+    @media (max-width: 1024px) {
+      .chat-toggle-btn.online-aktif {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .chat-min-btn { display: none; }
+      .chat-close-btn { display: inline-flex; align-items: center; justify-content: center; }
+      .online-chat-box {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        max-height: none;
+        width: min(320px, 85vw);
+        margin: 0;
+        z-index: 60;
+        border-radius: 0 12px 12px 0;
+        border-left: none;
+        transform: translateX(-105%);
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .online-chat-box.open {
+        transform: translateX(0);
+      }
+      .chat-log {
+        flex: 1;
+        height: auto;
+        min-height: 140px;
+      }
     }
     .chat-msg {
       margin-bottom: 4px;
@@ -775,76 +951,99 @@
 
   <!-- Area Game -->
   <div id="gameArea" class="hidden">
-    <div class="sub" id="labelMode">VS AI - HARD MODE</div>
-    <div class="online-badge hidden" id="onlineBadge"></div>
+    <button type="button" class="chat-toggle-btn" id="chatToggleBtn" onclick="toggleChatDrawer(true)">
+      <svg class="ico" style="width:16px;height:16px;color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Chat</span>
+      <span class="chat-unread hidden" id="chatUnreadBadge">0</span>
+    </button>
+    <div class="chat-backdrop" id="chatBackdrop" onclick="toggleChatDrawer(false)"></div>
 
-    <div class="battle-arena">
-      <!-- Panel Kiri: Pemain X -->
-      <div class="fighter x-side" id="cardX">
-        <div class="avatar" id="avatarX">X</div>
-        <div class="nama" id="namaX">Kamu (X)</div>
-        <div class="hp-label"><span>HP</span><span id="hpXText">100 / 100</span></div>
-        <div class="hp-bar"><div id="hpXBar" class="hp-fill hp-x" style="width:100%"></div></div>
-        <div class="combo-mini">ATK <span id="comboXText">x1</span></div>
-        <div class="info" id="buffX"></div>
-      </div>
+    <div class="game-layout">
+      <div class="game-main">
+        <div class="sub" id="labelMode">VS AI - HARD MODE</div>
+        <div class="online-badge hidden" id="onlineBadge"></div>
+        <div class="battle-arena">
+          <!-- Panel Kiri: Pemain X -->
+          <div class="fighter x-side" id="cardX">
+            <div class="avatar" id="avatarX">X</div>
+            <div class="nama" id="namaX">Kamu (X)</div>
+            <div class="hp-label"><span>HP</span><span id="hpXText">100 / 100</span></div>
+            <div class="hp-bar"><div id="hpXBar" class="hp-fill hp-x" style="width:100%"></div></div>
+            <div class="combo-mini">ATK <span id="comboXText">x1</span></div>
+            <div class="info" id="buffX"></div>
+          </div>
 
-      <!-- Tengah: Status & Papan -->
-      <div class="center-board">
-        <div class="score-pill" id="scorePill">
-          <span class="score-x" id="scoreXText">0</span>
-          <span>SKOR</span>
-          <span class="score-o" id="scoreOText">0</span>
+          <!-- Tengah: Status & Papan -->
+          <div class="center-board">
+            <div class="score-pill" id="scorePill">
+              <span class="score-x" id="scoreXText">0</span>
+              <span>SKOR</span>
+              <span class="score-o" id="scoreOText">0</span>
+            </div>
+            <div id="status">Giliran X</div>
+            <div id="papan"></div>
+          </div>
+
+          <!-- Panel Kanan: AI / P2 -->
+          <div class="fighter o-side" id="cardO">
+            <div class="avatar" id="avatarO">O</div>
+            <div class="nama" id="namaO">AI Boss (O)</div>
+            <div class="hp-label"><span>HP</span><span id="hpOText">120 / 120</span></div>
+            <div class="hp-bar"><div id="hpOBar" class="hp-fill hp-o" style="width:100%"></div></div>
+            <div class="combo-mini">ATK <span id="comboOText">x1</span></div>
+            <div class="info" id="buffO"></div>
+          </div>
         </div>
-        <div id="status">Giliran X</div>
-        <div id="papan"></div>
+
+        <div class="legend">
+          💥 +15 Dmg &nbsp;|&nbsp; 💚 +20 HP &nbsp;|&nbsp; ❄️ Freeze 1 turn &nbsp;|&nbsp; ☠️ Poison 3 turn &nbsp;|&nbsp; 🛡️ -50% Dmg
+        </div>
+        <div class="actions">
+          <button class="btn-ico" onclick="kembaliMenu()">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Menu
+          </button>
+          <button class="btn-ico" onclick="reset()">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset Game
+          </button>
+          <button class="btn-ico" onclick="toggleMute()" id="btnMute">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Suara
+          </button>
+        </div>
       </div>
 
-      <!-- Panel Kanan: AI / P2 -->
-      <div class="fighter o-side" id="cardO">
-        <div class="avatar" id="avatarO">O</div>
-        <div class="nama" id="namaO">AI Boss (O)</div>
-        <div class="hp-label"><span>HP</span><span id="hpOText">120 / 120</span></div>
-        <div class="hp-bar"><div id="hpOBar" class="hp-fill hp-o" style="width:100%"></div></div>
-        <div class="combo-mini">ATK <span id="comboOText">x1</span></div>
-        <div class="info" id="buffO"></div>
+      <!-- Emote & Room Chat (Sidebar di Desktop, Slide-in Drawer di HP/Tablet) -->
+      <div class="online-chat-box hidden" id="onlineChatBox">
+        <div class="chat-drawer-header">
+          <span class="chat-drawer-title">
+            <svg class="ico" style="width:16px;height:16px;color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Room Chat
+            <span class="chat-unread hidden" id="chatUnreadDesktop">0</span>
+          </span>
+          <button type="button" class="chat-min-btn" id="chatMinBtn" onclick="toggleChatMinimize()" title="Minimize / Maximize">
+            <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+          </button>
+          <button type="button" class="chat-close-btn" onclick="toggleChatDrawer(false)" aria-label="Tutup chat">
+            <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="emote-bar">
+          <button type="button" class="emote-btn" onclick="kirimEmote('GG!')">GG!</button>
+          <button type="button" class="emote-btn" onclick="kirimEmote('Mantap!')">Mantap!</button>
+          <button type="button" class="emote-btn" onclick="kirimEmote('Waduh!')">Waduh!</button>
+          <button type="button" class="emote-btn" onclick="kirimEmote('Rematch!')">Rematch!</button>
+        </div>
+        <div class="chat-log" id="chatLog"></div>
+        <form class="chat-form" onsubmit="kirimChat(event)">
+          <input type="text" id="chatInput" class="chat-input" maxlength="120" placeholder="Tulis pesan...">
+          <button type="submit" class="chat-send-btn btn-ico">
+            <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            Kirim
+          </button>
+        </form>
       </div>
-    </div>
-
-    <div class="legend">
-      💥 +15 Dmg &nbsp;|&nbsp; 💚 +20 HP &nbsp;|&nbsp; ❄️ Freeze 1 turn &nbsp;|&nbsp; ☠️ Poison 3 turn &nbsp;|&nbsp; 🛡️ -50% Dmg
-    </div>
-    <div class="actions">
-      <button class="btn-ico" onclick="kembaliMenu()">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        Menu
-      </button>
-      <button class="btn-ico" onclick="reset()">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-        Reset Game
-      </button>
-      <button class="btn-ico" onclick="toggleMute()" id="btnMute">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        Suara
-      </button>
-    </div>
-
-    <!-- Emote & Room Chat (khusus Online) -->
-    <div class="online-chat-box hidden" id="onlineChatBox">
-      <div class="emote-bar">
-        <button type="button" class="emote-btn" onclick="kirimEmote('GG!')">GG!</button>
-        <button type="button" class="emote-btn" onclick="kirimEmote('Mantap!')">Mantap!</button>
-        <button type="button" class="emote-btn" onclick="kirimEmote('Waduh!')">Waduh!</button>
-        <button type="button" class="emote-btn" onclick="kirimEmote('Rematch!')">Rematch!</button>
-      </div>
-      <div class="chat-log" id="chatLog"></div>
-      <form class="chat-form" onsubmit="kirimChat(event)">
-        <input type="text" id="chatInput" class="chat-input" maxlength="120" placeholder="Tulis pesan ke room...">
-        <button type="submit" class="chat-send-btn btn-ico">
-          <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-          Kirim
-        </button>
-      </form>
     </div>
   </div>
   </div>
@@ -1014,10 +1213,19 @@
 
       const onlineBadge = document.getElementById("onlineBadge");
       const chatBox = document.getElementById("onlineChatBox");
+      const chatBtn = document.getElementById("chatToggleBtn");
+      const gameAreaEl = document.getElementById("gameArea");
+      toggleChatDrawer(false);
+      toggleChatMinimize(false);
+      unreadChatCount = 0;
+      updateUnreadBadge();
       if (mode === "ONLINE") {
+        gameAreaEl.classList.add("online-layout");
+        document.body.classList.add("online-sidebar-open");
         onlineBadge.classList.remove("hidden");
         onlineBadge.textContent = `🟢 Online • Room ${roomCode} • Kamu: ${myRole}`;
         chatBox.classList.remove("hidden");
+        chatBtn.classList.add("online-aktif");
         clearChatLog();
         tambahChatLog(null, "Terhubung ke room " + roomCode + ".", "sys");
         maxHpX = 100; maxHpO = 100;
@@ -1043,8 +1251,11 @@
         return;
       }
 
+      gameAreaEl.classList.remove("online-layout");
+      document.body.classList.remove("online-sidebar-open");
       onlineBadge.classList.add("hidden");
       chatBox.classList.add("hidden");
+      chatBtn.classList.remove("online-aktif");
       if (mode === "AI") {
         maxHpX = 100; maxHpO = 120;
         usernameX = getMyDisplayName("Kamu");
@@ -1085,6 +1296,10 @@
     function kembaliMenu() {
       clearTimeout(timerAksi);
       clearTimeout(timerGiliran);
+      toggleChatDrawer(false);
+      document.getElementById("chatToggleBtn").classList.remove("online-aktif");
+      document.getElementById("gameArea").classList.remove("online-layout");
+      document.body.classList.remove("online-sidebar-open");
       tutupKoneksiOnline();
       document.getElementById("popup").classList.remove("tampil");
       document.getElementById("gameArea").classList.add("hidden");
@@ -1286,6 +1501,53 @@
       });
     }
 
+    let unreadChatCount = 0;
+
+    function updateUnreadBadge() {
+      const text = unreadChatCount > 9 ? "9+" : unreadChatCount;
+      ["chatUnreadBadge", "chatUnreadDesktop"].forEach(id => {
+        const badge = document.getElementById(id);
+        if (!badge) return;
+        if (unreadChatCount > 0) {
+          badge.textContent = text;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      });
+    }
+
+    function toggleChatMinimize(paksa) {
+      const box = document.getElementById("onlineChatBox");
+      const area = document.getElementById("gameArea");
+      const btn = document.getElementById("chatMinBtn");
+      if (!box || !area || !btn) return;
+      const isMin = typeof paksa === "boolean" ? paksa : !box.classList.contains("minimized");
+      box.classList.toggle("minimized", isMin);
+      area.classList.toggle("chat-minimized", isMin);
+      document.body.classList.toggle("online-sidebar-open", mode === "ONLINE" && !isMin);
+      btn.innerHTML = isMin
+        ? `<svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 3 6 6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>`
+        : `<svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>`;
+      if (!isMin) {
+        unreadChatCount = 0;
+        updateUnreadBadge();
+      }
+    }
+
+    function toggleChatDrawer(buka) {
+      const box = document.getElementById("onlineChatBox");
+      const backdrop = document.getElementById("chatBackdrop");
+      if (!box || !backdrop) return;
+      const isOpen = typeof buka === "boolean" ? buka : !box.classList.contains("open");
+      box.classList.toggle("open", isOpen);
+      backdrop.classList.toggle("tampil", isOpen);
+      if (isOpen) {
+        unreadChatCount = 0;
+        updateUnreadBadge();
+      }
+    }
+
     function clearChatLog() {
       const log = document.getElementById("chatLog");
       if (log) log.innerHTML = "";
@@ -1305,6 +1567,13 @@
         span.textContent = sender + ": ";
         row.appendChild(span);
         row.appendChild(document.createTextNode(text));
+        const box = document.getElementById("onlineChatBox");
+        const isHiddenMobile = window.innerWidth <= 1024 && box && !box.classList.contains("open");
+        const isMinDesktop = window.innerWidth > 1024 && box && box.classList.contains("minimized");
+        if (isHiddenMobile || isMinDesktop) {
+          unreadChatCount += 1;
+          updateUnreadBadge();
+        }
       }
       log.appendChild(row);
       log.scrollTop = log.scrollHeight;

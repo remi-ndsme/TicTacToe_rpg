@@ -5,22 +5,118 @@ const DEFAULT_STUN_SERVERS = [
   { urls: "stun:stun.relay.metered.ca:80" }
 ];
 
+const METERED_CREDENTIAL_TTL_SECONDS = 14400;
+const METERED_CACHE_WINDOW_MS = 30 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 5000;
+let cachedMetered = { key: "", iceServers: null, expiresAt: 0 };
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function hasTurnUrl(iceServers) {
+  return Array.isArray(iceServers) && iceServers.some((server) => {
+    if (!server || !server.urls) return false;
+    const list = Array.isArray(server.urls) ? server.urls : [server.urls];
+    return list.some((u) => typeof u === "string" && /^turns?:/i.test(u.trim()));
+  });
+}
+
+function mergeIceServers(baseServers, extraServers) {
+  const merged = [];
+  const seen = new Set();
+  for (const server of [...baseServers, ...extraServers]) {
+    if (!server || !server.urls) continue;
+    const sig = JSON.stringify({
+      urls: server.urls,
+      username: server.username || "",
+      credential: server.credential || ""
+    });
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    merged.push(server);
+  }
+  return merged;
+}
+
+function buildMeteredFallbackServers(username, credential) {
+  return [
+    { urls: "stun:stun.relay.metered.ca:80" },
+    { urls: "turn:global.relay.metered.ca:80", username, credential },
+    { urls: "turn:global.relay.metered.ca:80?transport=tcp", username, credential },
+    { urls: "turn:global.relay.metered.ca:443", username, credential },
+    { urls: "turns:global.relay.metered.ca:443?transport=tcp", username, credential }
+  ];
+}
+
 async function fetchMeteredIceServers(domain, { apiKey, secretKey }) {
   const cleanDomain = domain.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
   if (apiKey) {
     const url = `https://${cleanDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url);
     if (!res.ok) throw new Error(`Metered HTTP ${res.status}`);
     const data = await res.json();
-    if (!Array.isArray(data)) throw new Error("Invalid Metered response");
+    if (!Array.isArray(data) || data.length === 0) throw new Error("Invalid Metered response");
     return data;
   }
 
   if (secretKey) {
-    throw new Error(
-      "METERED_SECRET_KEY tidak cocok untuk endpoint /api/v1/turn/credentials; gunakan METERED_API_KEY"
-    );
+    const cacheKey = `${cleanDomain}|${secretKey}`;
+    if (
+      cachedMetered.key === cacheKey &&
+      Date.now() < cachedMetered.expiresAt &&
+      Array.isArray(cachedMetered.iceServers)
+    ) {
+      return cachedMetered.iceServers;
+    }
+
+    const createUrl = `https://${cleanDomain}/api/v1/turn/credential?secretKey=${encodeURIComponent(secretKey)}`;
+    const createRes = await fetchWithTimeout(createUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        expiryInSeconds: METERED_CREDENTIAL_TTL_SECONDS,
+        label: "tttrpg-auto"
+      })
+    });
+    if (!createRes.ok) throw new Error(`Metered credential HTTP ${createRes.status}`);
+    const created = await createRes.json();
+
+    let iceServers = null;
+    if (created && created.apiKey) {
+      try {
+        const listUrl = `https://${cleanDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(created.apiKey)}`;
+        const listRes = await fetchWithTimeout(listUrl);
+        if (listRes.ok) {
+          const listData = await listRes.json();
+          if (Array.isArray(listData) && listData.length > 0) {
+            iceServers = listData;
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!iceServers && created && created.username && created.password) {
+      iceServers = buildMeteredFallbackServers(created.username, created.password);
+    }
+
+    if (!iceServers || !hasTurnUrl(iceServers)) {
+      throw new Error("Metered credential response missing TURN servers");
+    }
+
+    cachedMetered = {
+      key: cacheKey,
+      iceServers,
+      expiresAt: Date.now() + METERED_CACHE_WINDOW_MS
+    };
+    return iceServers;
   }
 
   throw new Error("Metered credential missing");
@@ -28,7 +124,7 @@ async function fetchMeteredIceServers(domain, { apiKey, secretKey }) {
 
 async function fetchCloudflareIceServers(keyId, apiToken) {
   const url = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiToken}`,
@@ -56,43 +152,47 @@ module.exports = async function handler(req, res) {
   const meteredSecretKey = process.env.METERED_SECRET_KEY;
   const cfKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
   const cfToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
+  const warnings = [];
 
-  try {
-    if (meteredDomain && (meteredApiKey || meteredSecretKey)) {
+  if (meteredDomain && (meteredApiKey || meteredSecretKey)) {
+    try {
       const turnServers = await fetchMeteredIceServers(meteredDomain, {
         apiKey: meteredApiKey,
         secretKey: meteredSecretKey
       });
+      const iceServers = mergeIceServers(DEFAULT_STUN_SERVERS, turnServers);
+      const turnEnabled = hasTurnUrl(iceServers);
       res.status(200).json({
-        iceServers: [...DEFAULT_STUN_SERVERS, ...turnServers],
-        turnEnabled: true,
-        provider: "metered"
+        iceServers,
+        turnEnabled,
+        provider: turnEnabled ? "metered" : "stun-fallback"
       });
       return;
+    } catch (err) {
+      warnings.push(err && err.message ? err.message : "Metered fetch failed");
     }
+  }
 
-    if (cfKeyId && cfToken) {
+  if (cfKeyId && cfToken) {
+    try {
       const turnServers = await fetchCloudflareIceServers(cfKeyId, cfToken);
+      const iceServers = mergeIceServers(DEFAULT_STUN_SERVERS, turnServers);
+      const turnEnabled = hasTurnUrl(iceServers);
       res.status(200).json({
-        iceServers: [...DEFAULT_STUN_SERVERS, ...turnServers],
-        turnEnabled: true,
-        provider: "cloudflare"
+        iceServers,
+        turnEnabled,
+        provider: turnEnabled ? "cloudflare" : "stun-fallback"
       });
       return;
+    } catch (err) {
+      warnings.push(err && err.message ? err.message : "Cloudflare fetch failed");
     }
-  } catch (err) {
-    res.status(200).json({
-      iceServers: DEFAULT_STUN_SERVERS,
-      turnEnabled: false,
-      provider: "stun-fallback",
-      warning: err.message
-    });
-    return;
   }
 
   res.status(200).json({
     iceServers: DEFAULT_STUN_SERVERS,
     turnEnabled: false,
-    provider: "stun-only"
+    provider: warnings.length > 0 ? "stun-fallback" : "stun-only",
+    ...(warnings.length > 0 ? { warning: warnings.join(" | ") } : {})
   });
 };

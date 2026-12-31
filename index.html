@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 17.5 3 6V3h3l11.5 11.5'/%3E%3Cpath d='M13 19l6-6'/%3E%3Cpath d='M16 16l4 4'/%3E%3Cpath d='M19 21l2-2'/%3E%3C/svg%3E">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="main-wrap">
+  <h1>
+    <svg class="ico ico-lg" style="color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg>
+    Tic Tac Toe RPG
+  </h1>
+
+  <!-- Menu Pilih Mode -->
+  <div id="menuMode">
+    <p>Pilih mode pertarungan:</p>
+    <input type="text" id="inputUsernameMenu" class="username-input" maxlength="16" placeholder="Masukkan username..." oninput="syncUsername(this.value)">
+    <div class="avatar-label">Pilih Avatar</div>
+    <div class="avatar-picker" id="avatarPicker">
+      <button type="button" class="avatar-opt selected" data-avatar="warrior" title="Ksatria" onclick="pilihAvatar('warrior')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="paladin" title="Pelindung" onclick="pilihAvatar('paladin')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="mage" title="Penyihir" onclick="pilihAvatar('mage')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1 1.275-1.275L12 3Z"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="rogue" title="Ninja" onclick="pilihAvatar('rogue')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </button>
+      <button type="button" class="avatar-opt" data-avatar="skull" title="Reaper" onclick="pilihAvatar('skull')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg>
+      </button>
+    </div>
+    <button class="btn-mode btn-ai" onclick="mulaiMode('AI')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
+      VS AI (Hard Mode)
+    </button>
+    <button class="btn-mode btn-pvp" onclick="mulaiMode('PVP')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      PVP (Lokal 2 Pemain)
+    </button>
+    <button class="btn-mode btn-online" onclick="bukaLobbyOnline()">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+      Online (Main Bareng)
+    </button>
+  </div>
+
+  <!-- Lobby Online -->
+  <div id="onlineLobby" class="hidden">
+    <h2>Mode Online (1v1)</h2>
+    <p>Buat room atau masukkan kode room temanmu.</p>
+
+    <div class="lobby-section">
+      <label>Username Kamu</label>
+      <input type="text" id="inputUsernameLobby" class="username-input" style="margin-bottom:0" maxlength="16" placeholder="Masukkan username..." oninput="syncUsername(this.value)">
+    </div>
+
+    <div class="lobby-section" id="boxBuatRoom">
+      <label>Buat Room Baru (Kamu jadi X)</label>
+      <button class="btn-green btn-ico" style="width:100%" onclick="buatRoom()" id="btnBuatRoom">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+        Buat Room
+      </button>
+      <div id="roomCreatedArea" class="hidden">
+        <div class="room-code-box" id="displayRoomCode">-----</div>
+        <div class="copy-actions">
+          <button class="btn-ico" onclick="salinKodeRoom()" id="btnSalinKode">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            Salin Kode
+          </button>
+          <button class="btn-ico" onclick="salinLinkRoom()" id="btnSalinLink">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Salin Link
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lobby-section" id="boxGabungRoom">
+      <label>Gabung Room Teman (Kamu jadi O)</label>
+      <div class="lobby-row">
+        <input type="text" id="inputRoomCode" class="lobby-input" maxlength="6" placeholder="KODE">
+        <button class="btn-green btn-ico" onclick="gabungRoom()" id="btnGabungRoom">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+          Gabung
+        </button>
+      </div>
+    </div>
+
+    <div class="lobby-status" id="lobbyStatus"></div>
+
+    <details class="turn-settings" id="turnSettingsBox">
+      <summary>
+        <span>Pengaturan TURN (Opsional • NAT Ketat)</span>
+        <span class="turn-pill" id="turnStatusPill">STUN</span>
+      </summary>
+      <div class="turn-body">
+        <p class="turn-hint">Kosongkan untuk memakai <code>/api/turn</code> di Vercel atau STUN bawaan. Isi jika butuh server TURN kustom.</p>
+        <input type="text" id="inputTurnUrl" class="turn-input" placeholder="turn:a.relay.metered.ca:80">
+        <input type="text" id="inputTurnUser" class="turn-input" placeholder="Username TURN">
+        <input type="password" id="inputTurnPass" class="turn-input" placeholder="Credential / Password TURN">
+        <div class="turn-actions">
+          <button type="button" class="btn-green" onclick="simpanTurnCustom()">Simpan TURN</button>
+          <button type="button" onclick="resetTurnCustom()">Reset</button>
+        </div>
+      </div>
+    </details>
+
+    <button class="btn-ico" style="width:100%" onclick="kembaliMenu()">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      Kembali ke Menu
+    </button>
+  </div>
+
+  <!-- Area Game -->
+  <div id="gameArea" class="hidden">
+    <button type="button" class="chat-toggle-btn" id="chatToggleBtn" onclick="toggleChatDrawer(true)">
+      <svg class="ico" style="width:16px;height:16px;color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Chat</span>
+      <span class="chat-unread hidden" id="chatUnreadBadge">0</span>
+    </button>
+    <div class="chat-backdrop" id="chatBackdrop" onclick="toggleChatDrawer(false)"></div>
+
+    <div class="game-layout">
+      <div class="game-main">
+        <div class="sub" id="labelMode">VS AI - HARD MODE</div>
+        <div class="online-badge hidden" id="onlineBadge"></div>
+        <div class="battle-arena">
+          <!-- Panel Kiri: Pemain X -->
+          <div class="fighter x-side" id="cardX">
+            <div class="avatar" id="avatarX">X</div>
+            <div class="nama" id="namaX">Kamu (X)</div>
+            <div class="hp-label"><span>HP</span><span id="hpXText">100 / 100</span></div>
+            <div class="hp-bar"><div id="hpXBar" class="hp-fill hp-x" style="width:100%"></div></div>
+            <div class="combo-mini">ATK <span id="comboXText">x1</span></div>
+            <div class="info" id="buffX"></div>
+          </div>
+
+          <!-- Tengah: Status & Papan -->
+          <div class="center-board">
+            <div class="score-pill" id="scorePill">
+              <span class="score-x" id="scoreXText">0</span>
+              <span>SKOR</span>
+              <span class="score-o" id="scoreOText">0</span>
+            </div>
+            <div id="status">Giliran X</div>
+            <div id="papan"></div>
+          </div>
+
+          <!-- Panel Kanan: AI / P2 -->
+          <div class="fighter o-side" id="cardO">
+            <div class="avatar" id="avatarO">O</div>
+            <div class="nama" id="namaO">AI Boss (O)</div>
+            <div class="hp-label"><span>HP</span><span id="hpOText">120 / 120</span></div>
+            <div class="hp-bar"><div id="hpOBar" class="hp-fill hp-o" style="width:100%"></div></div>
+            <div class="combo-mini">ATK <span id="comboOText">x1</span></div>
+            <div class="info" id="buffO"></div>
+          </div>
+        </div>
+
+        <div class="legend">
+          💥 +15 Dmg &nbsp;|&nbsp; 💚 +20 HP &nbsp;|&nbsp; ❄️ Freeze 1 turn &nbsp;|&nbsp; ☠️ Poison 3 turn &nbsp;|&nbsp; 🛡️ -50% Dmg
+        </div>
+        <div class="actions">
+          <button class="btn-ico" onclick="kembaliMenu()">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Menu
+          </button>
+          <button class="btn-ico" onclick="reset()">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset Game
+          </button>
+          <button class="btn-ico" onclick="toggleMute()" id="btnMute">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Suara
+          </button>
+        </div>
+      </div>
+
+      <!-- Emote & Room Chat (Sidebar di Desktop, Slide-in Drawer di HP/Tablet) -->
+      <div class="online-chat-box hidden" id="onlineChatBox">
+        <div class="chat-drawer-header">
+          <span class="chat-drawer-title">
+            <svg class="ico" style="width:16px;height:16px;color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Room Chat
+            <span class="chat-unread hidden" id="chatUnreadDesktop">0</span>
+          </span>
+          <button type="button" class="chat-min-btn" id="chatMinBtn" onclick="toggleChatMinimize()" title="Minimize / Maximize">
+            <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+          </button>
+          <button type="button" class="chat-close-btn" onclick="toggleChatDrawer(false)" aria-label="Tutup chat">
+            <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="emote-bar">
+          <button type="button" class="emote-btn" onclick="kirimEmote('GG!')">GG!</button>
+          <button type="button" class="emote-btn" onclick="kirimEmote('Mantap!')">Mantap!</button>
+          <button type="button" class="emote-btn" onclick="kirimEmote('Waduh!')">Waduh!</button>
+          <button type="button" class="emote-btn" onclick="kirimEmote('Rematch!')">Rematch!</button>
+        </div>
+        <div class="chat-log" id="chatLog"></div>
+        <form class="chat-form" onsubmit="kirimChat(event)">
+          <input type="text" id="chatInput" class="chat-input" maxlength="120" placeholder="Tulis pesan...">
+          <button type="submit" class="chat-send-btn btn-ico">
+            <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            Kirim
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <footer class="credit">
+    <span class="credit-inner">
+      <svg class="ico" style="width:14px;height:14px;color:#3b82f6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      Dibuat oleh <span class="credit-author">Ahmad Faisal</span>
+    </span>
+  </footer>
+
+  <!-- Pop-up Modal -->
+  <div id="popup" class="overlay">
+    <div class="modal">
+      <h2 id="popupJudul">Game Over</h2>
+      <p id="popupPesan">Pertandingan selesai.</p>
+      <button class="btn-primary" onclick="tutupPopup()">Main Lagi</button>
+      <button class="btn-sec" onclick="kembaliMenu()">Kembali ke Menu</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

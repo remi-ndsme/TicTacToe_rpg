@@ -877,7 +877,7 @@
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
       </button>
       <button type="button" class="avatar-opt" data-avatar="mage" title="Penyihir" onclick="pilihAvatar('mage')">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1 1.275-1.275L12 3Z"/></svg>
       </button>
       <button type="button" class="avatar-opt" data-avatar="rogue" title="Ninja" onclick="pilihAvatar('rogue')">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -1091,10 +1091,20 @@
 
     // Online state (PeerJS)
     const PEER_PREFIX = "tttrpg-";
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:global.stun.twilio.com:3478" }
+        ]
+      }
+    };
     let peer = null;
     let conn = null;
     let myRole = null; // "X" (host) atau "O" (guest)
     let roomCode = "";
+    let roomRetryCount = 0;
     let pendingFx = [];
     let currentPopup = null;
     let myUsername = "";
@@ -1108,15 +1118,24 @@
     let timerJoinTimeout = null;
     let audioCtx = null;
     let isMuted = false;
+    let unreadChatCount = 0;
 
     const AVATAR_PATHS = {
       warrior: `<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/>`,
       paladin: `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>`,
-      mage: `<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>`,
+      mage: `<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1 1.275-1.275L12 3Z"/>`,
       rogue: `<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>`,
       skull: `<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/>`,
       bot: `<rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" x2="8" y1="16" y2="16"/><line x1="16" x2="16" y1="16" y2="16"/>`
     };
+
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key) || ""; } catch (e) { return ""; }
+    }
+
+    function safeStorageSet(key, val) {
+      try { window.localStorage.setItem(key, val); } catch (e) {}
+    }
 
     function getAvatarSvg(key, color) {
       const paths = AVATAR_PATHS[key] || AVATAR_PATHS.warrior;
@@ -1129,7 +1148,7 @@
       document.querySelectorAll("#avatarPicker .avatar-opt").forEach(btn => {
         btn.classList.toggle("selected", btn.dataset.avatar === key);
       });
-      try { localStorage.setItem("tttrpg_avatar", key); } catch (e) {}
+      safeStorageSet("tttrpg_avatar", key);
     }
 
     function playSfx(jenis) {
@@ -1171,7 +1190,7 @@
 
     function toggleMute() {
       isMuted = !isMuted;
-      try { localStorage.setItem("tttrpg_muted", isMuted ? "1" : "0"); } catch (e) {}
+      safeStorageSet("tttrpg_muted", isMuted ? "1" : "0");
       updateMuteBtn();
     }
 
@@ -1194,7 +1213,7 @@
       const lobbyEl = document.getElementById("inputUsernameLobby");
       if (menuEl && menuEl.value !== myUsername) menuEl.value = myUsername;
       if (lobbyEl && lobbyEl.value !== myUsername) lobbyEl.value = myUsername;
-      try { localStorage.setItem("tttrpg_username", myUsername); } catch (e) {}
+      safeStorageSet("tttrpg_username", myUsername);
     }
 
     function getMyDisplayName(fallback) {
@@ -1221,7 +1240,7 @@
       updateUnreadBadge();
       if (mode === "ONLINE") {
         gameAreaEl.classList.add("online-layout");
-        document.body.classList.add("online-sidebar-open");
+        document.body.classList.toggle("online-sidebar-open", window.innerWidth >= 1025);
         onlineBadge.classList.remove("hidden");
         onlineBadge.textContent = `🟢 Online • Room ${roomCode} • Kamu: ${myRole}`;
         chatBox.classList.remove("hidden");
@@ -1291,6 +1310,7 @@
       }
       myRole = null;
       roomCode = "";
+      roomRetryCount = 0;
     }
 
     function kembaliMenu() {
@@ -1338,19 +1358,17 @@
       return out;
     }
 
-    function buatRoom() {
-      if (typeof Peer === "undefined") {
-        return setLobbyStatus("Library online gagal dimuat. Cek koneksi internet.", "#e4e4e7");
-      }
-      tutupKoneksiOnline();
+    function initHostPeer() {
       roomCode = generateRoomCode();
       myRole = "X";
-      document.getElementById("btnBuatRoom").disabled = true;
-      document.getElementById("boxGabungRoom").classList.add("hidden");
-      setLobbyStatus("Membuat room...", "#a1a1aa");
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+      }
 
-      peer = new Peer(PEER_PREFIX + roomCode);
+      peer = new Peer(PEER_PREFIX + roomCode, PEER_CONFIG);
       peer.on("open", () => {
+        roomRetryCount = 0;
         document.getElementById("displayRoomCode").textContent = roomCode;
         document.getElementById("roomCreatedArea").classList.remove("hidden");
         setLobbyStatus("Menunggu lawan bergabung...", "#d4d4d8");
@@ -1363,10 +1381,34 @@
           mulaiMode("ONLINE");
         });
       });
+      peer.on("disconnected", () => {
+        if (mode === "ONLINE" && peer && !peer.destroyed) {
+          tambahChatLog(null, "Koneksi signaling terputus, mencoba menyambung ulang...", "sys");
+          try { peer.reconnect(); } catch (e) {}
+        }
+      });
       peer.on("error", (err) => {
+        if (err && err.type === "unavailable-id" && roomRetryCount < 5 && !conn) {
+          roomRetryCount += 1;
+          setLobbyStatus("Kode bentrok, membuat kode baru...", "#a1a1aa");
+          setTimeout(initHostPeer, 250);
+          return;
+        }
         setLobbyStatus("Gagal membuat room: " + (err.type || err.message), "#e4e4e7");
         document.getElementById("btnBuatRoom").disabled = false;
+        document.getElementById("boxGabungRoom").classList.remove("hidden");
       });
+    }
+
+    function buatRoom() {
+      if (typeof Peer === "undefined") {
+        return setLobbyStatus("Library online gagal dimuat. Cek koneksi internet.", "#e4e4e7");
+      }
+      tutupKoneksiOnline();
+      document.getElementById("btnBuatRoom").disabled = true;
+      document.getElementById("boxGabungRoom").classList.add("hidden");
+      setLobbyStatus("Membuat room...", "#a1a1aa");
+      initHostPeer();
     }
 
     function gabungRoom() {
@@ -1384,13 +1426,13 @@
       document.getElementById("boxBuatRoom").classList.add("hidden");
       setLobbyStatus(`Menghubungkan ke room ${roomCode}...`, "#a1a1aa");
 
-      peer = new Peer();
+      peer = new Peer(PEER_CONFIG);
       timerJoinTimeout = setTimeout(() => {
         tutupKoneksiOnline();
-        setLobbyStatus("Room tidak ditemukan atau waktu habis.", "#e4e4e7");
+        setLobbyStatus("Room tidak ditemukan atau jaringan memblokir WebRTC.", "#e4e4e7");
         document.getElementById("btnGabungRoom").disabled = false;
         document.getElementById("boxBuatRoom").classList.remove("hidden");
-      }, 10000);
+      }, 12000);
 
       peer.on("open", () => {
         conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
@@ -1400,6 +1442,12 @@
           mulaiMode("ONLINE");
           kirimPesan({ type: "hello", name: getMyDisplayName("Player O"), avatar: myAvatar });
         });
+      });
+      peer.on("disconnected", () => {
+        if (mode === "ONLINE" && peer && !peer.destroyed) {
+          tambahChatLog(null, "Koneksi signaling terputus, mencoba menyambung ulang...", "sys");
+          try { peer.reconnect(); } catch (e) {}
+        }
       });
       peer.on("error", (err) => {
         clearTimeout(timerJoinTimeout);
@@ -1501,10 +1549,8 @@
       });
     }
 
-    let unreadChatCount = 0;
-
     function updateUnreadBadge() {
-      const text = unreadChatCount > 9 ? "9+" : unreadChatCount;
+      const text = unreadChatCount > 9 ? "9+" : String(unreadChatCount);
       ["chatUnreadBadge", "chatUnreadDesktop"].forEach(id => {
         const badge = document.getElementById(id);
         if (!badge) return;
@@ -1525,7 +1571,7 @@
       const isMin = typeof paksa === "boolean" ? paksa : !box.classList.contains("minimized");
       box.classList.toggle("minimized", isMin);
       area.classList.toggle("chat-minimized", isMin);
-      document.body.classList.toggle("online-sidebar-open", mode === "ONLINE" && !isMin);
+      document.body.classList.toggle("online-sidebar-open", mode === "ONLINE" && window.innerWidth >= 1025 && !isMin);
       btn.innerHTML = isMin
         ? `<svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 3 6 6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>`
         : `<svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>`;
@@ -2083,16 +2129,21 @@
       kirimStateOnline(teksAwal);
     }
 
+    window.addEventListener("resize", () => {
+      const box = document.getElementById("onlineChatBox");
+      const isMin = box && box.classList.contains("minimized");
+      document.body.classList.toggle("online-sidebar-open", mode === "ONLINE" && window.innerWidth >= 1025 && !isMin);
+      if (window.innerWidth >= 1025) toggleChatDrawer(false);
+    });
+
     // Auto-buka lobby jika ada parameter ?room=KODE di URL
     window.addEventListener("DOMContentLoaded", () => {
-      try {
-        const savedName = localStorage.getItem("tttrpg_username") || "";
-        if (savedName) syncUsername(savedName);
-        const savedAvatar = localStorage.getItem("tttrpg_avatar") || "";
-        if (savedAvatar && AVATAR_PATHS[savedAvatar]) pilihAvatar(savedAvatar);
-        isMuted = localStorage.getItem("tttrpg_muted") === "1";
-        updateMuteBtn();
-      } catch (e) {}
+      const savedName = safeStorageGet("tttrpg_username");
+      if (savedName) syncUsername(savedName);
+      const savedAvatar = safeStorageGet("tttrpg_avatar");
+      if (savedAvatar && AVATAR_PATHS[savedAvatar]) pilihAvatar(savedAvatar);
+      isMuted = safeStorageGet("tttrpg_muted") === "1";
+      updateMuteBtn();
 
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get("room");

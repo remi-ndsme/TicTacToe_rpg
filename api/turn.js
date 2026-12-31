@@ -55,16 +55,20 @@ function buildMeteredFallbackServers(username, credential) {
   ];
 }
 
+async function fetchMeteredByApiKey(cleanDomain, apiKey) {
+  const url = `https://${cleanDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`;
+  const res = await fetchWithTimeout(url);
+  if (!res.ok) throw new Error(`Metered apiKey HTTP ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data) || data.length === 0) throw new Error("Invalid Metered response");
+  return data;
+}
+
 async function fetchMeteredIceServers(domain, { apiKey, secretKey }) {
-  const cleanDomain = domain.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const cleanDomain = domain.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
   if (apiKey) {
-    const url = `https://${cleanDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(apiKey)}`;
-    const res = await fetchWithTimeout(url);
-    if (!res.ok) throw new Error(`Metered HTTP ${res.status}`);
-    const data = await res.json();
-    if (!Array.isArray(data) || data.length === 0) throw new Error("Invalid Metered response");
-    return data;
+    return fetchMeteredByApiKey(cleanDomain, apiKey);
   }
 
   if (secretKey) {
@@ -86,19 +90,35 @@ async function fetchMeteredIceServers(domain, { apiKey, secretKey }) {
         label: "tttrpg-auto"
       })
     });
+
+    if (createRes.status === 401 || createRes.status === 403) {
+      // Fallback jika yang dimasukkan ke METERED_SECRET_KEY ternyata adalah apiKey Metered
+      try {
+        const apiKeyServers = await fetchMeteredByApiKey(cleanDomain, secretKey);
+        if (hasTurnUrl(apiKeyServers)) {
+          cachedMetered = {
+            key: cacheKey,
+            iceServers: apiKeyServers,
+            expiresAt: Date.now() + METERED_CACHE_WINDOW_MS
+          };
+          return apiKeyServers;
+        }
+      } catch (e) {
+        throw new Error(
+          `Metered HTTP ${createRes.status} (secretKey ditolak, fallback apiKey juga gagal: ${e && e.message ? e.message : "unknown"})`
+        );
+      }
+    }
+
     if (!createRes.ok) throw new Error(`Metered credential HTTP ${createRes.status}`);
     const created = await createRes.json();
 
     let iceServers = null;
     if (created && created.apiKey) {
       try {
-        const listUrl = `https://${cleanDomain}/api/v1/turn/credentials?apiKey=${encodeURIComponent(created.apiKey)}`;
-        const listRes = await fetchWithTimeout(listUrl);
-        if (listRes.ok) {
-          const listData = await listRes.json();
-          if (Array.isArray(listData) && listData.length > 0) {
-            iceServers = listData;
-          }
+        const listData = await fetchMeteredByApiKey(cleanDomain, created.apiKey);
+        if (Array.isArray(listData) && listData.length > 0) {
+          iceServers = listData;
         }
       } catch (e) {}
     }
@@ -147,11 +167,11 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  const meteredDomain = process.env.METERED_DOMAIN;
-  const meteredApiKey = process.env.METERED_API_KEY;
-  const meteredSecretKey = process.env.METERED_SECRET_KEY;
-  const cfKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
-  const cfToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
+  const meteredDomain = (process.env.METERED_DOMAIN || "").trim();
+  const meteredApiKey = (process.env.METERED_API_KEY || "").trim();
+  const meteredSecretKey = (process.env.METERED_SECRET_KEY || "").trim();
+  const cfKeyId = (process.env.CLOUDFLARE_TURN_KEY_ID || "").trim();
+  const cfToken = (process.env.CLOUDFLARE_TURN_API_TOKEN || "").trim();
   const warnings = [];
 
   if (meteredDomain && (meteredApiKey || meteredSecretKey)) {
